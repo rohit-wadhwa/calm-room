@@ -603,6 +603,7 @@ function planeSound() {                          // distant jet: low filtered no
   lp.type = 'lowpass'; lp.frequency.value = 260; gn.gain.setValueAtTime(0, now); gn.gain.linearRampToValueAtTime(.32 * vol, now + 12); gn.gain.linearRampToValueAtTime(0, now + 32);
   src.connect(lp); lp.connect(gn); gn.connect(ac.destination); src.start(now); src.stop(now + 33);
 }
+let liveNight = false, liveNightAt = 0, liveNightI = -1;
 function skySound(dt) {
   if (!began) return;
   if (!beds) beds = { birds: new Bed('birds.mp3', .55), birds2: new Bed('birds2.mp3', .35), breeze: new Bed('breeze.mp3', .45), wind: new Bed('wind.mp3', .5),
@@ -610,6 +611,9 @@ function skySound(dt) {
   if (!beds.blizzard) Object.assign(beds, { blizzard: new Bed('blizzard.mp3', .4), crickets: new Bed('crickets.mp3', .45), crickets2: new Bed('crickets2.mp3', .4) });
   const sk = scenes[cur].sky, mixes = { clear: ['birds', 'wind'], cloudy: ['breeze', 'wind'], rain: ['rain', 'glass'], storm: ['rain', 'glass', 'wind'], made: ['birds2', 'wind'],
     snow: ['blizzard', 'wind'], fog: ['breeze', 'birds2'], night: ['crickets2'], aurora: ['crickets', 'wind'], live: ['breeze'] };
+  if (sk === 'live') {                       // a live camera where it is dark gets night sounds, not the birdsong in the breeze recording
+    const now = Date.now(); if (!(now < liveNightAt) || liveNightI !== liveI) { liveNight = liveKind(LIVE_CAMS[liveI]) === 'night'; liveNightAt = now + 60e3; liveNightI = liveI; }
+    if (liveNight) mixes.live = ['crickets2']; }
   const want = sk ? mixes[sk] : [];
   for (const k in beds) beds[k].tick(dt, want.indexOf(k) >= 0);
 }
