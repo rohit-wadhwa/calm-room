@@ -3,10 +3,13 @@
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
 ![Platform: Android TV / projector](https://img.shields.io/badge/platform-Android%20TV%20%C2%B7%20projector-3ddc84)
 ![No Gradle](https://img.shields.io/badge/build-no%20Gradle-informational)
+[![Project page](https://img.shields.io/badge/project%20page-rohit--os.vercel.app-111819)](https://rohit-os.vercel.app/projects/calm-room/)
 
 A calm ambient app for an Android projector or TV: a sky window (real weather footage, live sky cameras, a glass roof when the projector points at the ceiling) plus space scenes from real NASA photos. One `index.html` running in a small WebView wrapper. Works offline; live parts need Wi-Fi.
 
 Built for a Beem 440 projector (Android 11, WebView Chrome 83) driven by its IR remote.
+
+Project page, with a demo and the story behind it: [rohit-os.vercel.app/projects/calm-room](https://rohit-os.vercel.app/projects/calm-room/)
 
 ## See it
 
