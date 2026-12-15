@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);                    // remembers fetched NASA photos and video position
         s.setMediaPlaybackRequiresUserGesture(false);    // ambient sound and video start without a tap
+        s.setAllowContentAccess(false);                  // the page never reads content:// URLs
         web.addJavascriptInterface(new Bridge(), "Calm");
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
@@ -152,6 +153,8 @@ public class MainActivity extends Activity {
             WebSettings ls = live.getSettings();
             ls.setJavaScriptEnabled(true);
             ls.setMediaPlaybackRequiresUserGesture(false);
+            ls.setAllowContentAccess(false);                  // the live view only loads YouTube
+            ls.setAllowFileAccess(false);
             live.addJavascriptInterface(new LiveBridge(), "Live");
             root.addView(live, 1, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         }
