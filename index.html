@@ -603,6 +603,7 @@ function planeSound() {                          // distant jet: low filtered no
   lp.type = 'lowpass'; lp.frequency.value = 260; gn.gain.setValueAtTime(0, now); gn.gain.linearRampToValueAtTime(.32 * vol, now + 12); gn.gain.linearRampToValueAtTime(0, now + 32);
   src.connect(lp); lp.connect(gn); gn.connect(ac.destination); src.start(now); src.stop(now + 33);
 }
+let liveNight = false, liveNightAt = 0, liveNightI = -1;
 function skySound(dt) {
   if (!began) return;
   if (!beds) beds = { birds: new Bed('birds.mp3', .55), birds2: new Bed('birds2.mp3', .35), breeze: new Bed('breeze.mp3', .45), wind: new Bed('wind.mp3', .5),
@@ -610,6 +611,14 @@ function skySound(dt) {
   if (!beds.blizzard) Object.assign(beds, { blizzard: new Bed('blizzard.mp3', .4), crickets: new Bed('crickets.mp3', .45), crickets2: new Bed('crickets2.mp3', .4) });
   const sk = scenes[cur].sky, mixes = { clear: ['birds', 'wind'], cloudy: ['breeze', 'wind'], rain: ['rain', 'glass'], storm: ['rain', 'glass', 'wind'], made: ['birds2', 'wind'],
     snow: ['blizzard', 'wind'], fog: ['breeze', 'birds2'], night: ['crickets2'], aurora: ['crickets', 'wind'], live: ['breeze'] };
+  if (sk === 'live') {                       // a live camera where it is dark gets night sounds, not the birdsong in the breeze recording
+    const now = Date.now(); if (!(now < liveNightAt) || liveNightI !== liveI) { liveNight = liveKind(LIVE_CAMS[liveI]) === 'night'; liveNightAt = now + 60e3; liveNightI = liveI; }
+    if (liveNight) mixes.live = ['crickets2']; }
+  if (DAY_SKIES.indexOf(sk) >= 0) {           // daytime skies follow the time of day; weather skies keep their own sound
+    const p = tod(), byTime = { noon: { clear: ['breeze', 'wind'], cloudy: ['breeze', 'wind'], made: ['breeze', 'wind'], fog: ['breeze'] },
+      evening: { clear: ['birds2', 'crickets'], cloudy: ['wind', 'crickets'], made: ['birds2', 'crickets'], fog: ['breeze', 'crickets'] },
+      night: { clear: ['crickets2', 'wind'], cloudy: ['crickets2', 'wind'], made: ['crickets2', 'wind'], fog: ['crickets2', 'wind'] } };
+    if (byTime[p]) mixes[sk] = byTime[p][sk]; }
   const want = sk ? mixes[sk] : [];
   for (const k in beds) beds[k].tick(dt, want.indexOf(k) >= 0);
 }
@@ -779,6 +788,21 @@ function drawSurprises(dt, set) {
   const w = scenes[cur].sky;
   for (let i = sur.length - 1; i >= 0; i--) { const s = sur[i]; s.t += dt; if (s.t > s.d || (s.w && s.w !== w)) { sur.splice(i, 1); continue; } s.draw(s, dt); }
 }
+// -- time of day: auto follows the device clock; it tints the daytime sky, sets the birds and the sounds
+const TOD = ['auto', 'morning', 'noon', 'evening', 'night'];
+let todMode = 'auto'; try { todMode = TOD.indexOf(localStorage.getItem('skyTime')) > 0 ? localStorage.getItem('skyTime') : 'auto'; } catch (e) {}
+function tod() { if (todMode !== 'auto') return todMode; const h = new Date().getHours(); return h >= 5 && h < 10 ? 'morning' : h < 16 ? 'noon' : h < 19 ? 'evening' : 'night'; }
+const DAY_SKIES = ['clear', 'cloudy', 'made', 'fog'];
+function todGrade(t) {                         // drawn over the video, under the glass and the frame
+  const p = tod(); if (p === 'noon') return;
+  g.globalCompositeOperation = 'source-over';
+  if (p === 'night') { const ng = g.createLinearGradient(0, 0, 0, H); ng.addColorStop(0, 'rgba(2,4,18,.86)'); ng.addColorStop(1, 'rgba(8,14,40,.8)'); g.fillStyle = ng; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .8; drawStars(t, .03); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; return; }
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  if (p === 'morning') { gr.addColorStop(0, 'rgba(255,215,160,.1)'); gr.addColorStop(.55, 'rgba(255,185,130,.2)'); gr.addColorStop(1, 'rgba(255,150,80,.36)'); }
+  else { gr.addColorStop(0, 'rgba(70,40,120,.26)'); gr.addColorStop(.6, 'rgba(230,110,70,.18)'); gr.addColorStop(1, 'rgba(255,130,50,.34)'); }
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+const todBirds = () => ({ morning: .7, noon: 1, evening: 1.6, night: 0 })[tod()];
 let auroraScene = null;
 function skyScene(name, label, opts) {
   return Object.assign({ name: label, hue: .58, sky: name, len: 600, draw(t, dt) {
@@ -787,9 +811,11 @@ function skyScene(name, label, opts) {
       else madeScene.paint(t, dt, !opts.grey);
       if (opts.grey) { g.fillStyle = name === 'fog' ? 'rgba(215,220,226,.75)' : 'rgba(120,128,140,.55)'; g.fillRect(0, 0, W, H); }
     } else { g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); }
-    if (opts.birds) drawBirds(t, dt, opts.birds, opts.flock); if (opts.planes) drawPlanes(t, dt, opts.planes);
+    const day = !opts.dark, night = day && tod() === 'night', bk = todBirds();
+    if (day) todGrade(t);
+    if (opts.birds && bk) drawBirds(t, dt, opts.birds * bk, opts.flock); if (opts.planes && !night) drawPlanes(t, dt, opts.planes);
     if (opts.fog) drawFog(dt); if (opts.snow) drawSnow(t, dt, opts.snow > 1);
-    drawSurprises(dt, SUR_SETS[name]);
+    drawSurprises(dt, night && DAY_SKIES.indexOf(name) >= 0 ? SUR_SETS.night : SUR_SETS[name]);
     if (opts.glass) drawGlass(dt, opts.glass); if (opts.lightning) drawLightning(dt);
     skyFrame(); if (opts.snow) drawLedge();
   } }, opts.scene || {});
@@ -811,7 +837,7 @@ CloudLayer.prototype.build = function (rows) {          // tileable in x and y: 
 let farL = null, nearL = null, made = 0;
 function tile(L, ox, oy, dw, dh, a) { g.globalAlpha = a; let x = -(((ox % dw) + dw) % dw), y = -(((oy % dh) + dh) % dh);
   for (let yy = y; yy < H; yy += dh) for (let xx = x; xx < W; xx += dw) g.drawImage(L.cv, xx, yy, dw, dh); g.globalAlpha = 1; }
-const madeScene = { name: 'Sky window · generated', hue: .58, sky: 'made', len: 600, draw(t, dt) { this.paint(t, dt, true); drawSurprises(dt, SUR_SETS.made); skyFrame(); },
+const madeScene = { name: 'Sky window · generated', hue: .58, sky: 'made', len: 600, draw(t, dt) { this.paint(t, dt, true); todGrade(t); drawSurprises(dt, tod() === 'night' ? SUR_SETS.night : SUR_SETS.made); skyFrame(); },
   paint(t, dt, life) {
   if (!farL) { farL = new CloudLayer(192, 96, 4, 21, .5); nearL = new CloudLayer(400, 200, 4, 47, .52); }
   const ready = farL.build(6) && nearL.build(6); made = Math.min(1, made + (ready ? dt / 3 : 0));
@@ -959,6 +985,7 @@ const MENU = [
   { t: 'Show', r: () => skyOnly ? 'sky window only' : 'all scenes', f: () => { skyOnly = !skyOnly; try { localStorage.setItem('skyOnly', skyOnly ? '1' : '0'); } catch (e) {} if (skyOnly && !scenes[cur].sky) { closeMenu(); go(-cur); } } },
   { t: 'Live sky camera', r: () => LIVE_CAMS[liveI].n, f: () => { closeMenu(); liveNext(scenes[cur].sky === 'live' ? 1 : 0, true); } },
   { t: 'Surprises', r: () => SUR_LEVELS[surLevel][0], f: () => { surLevel = (surLevel + 1) % SUR_LEVELS.length; nextSur = Math.min(nextSur, 8); if (surLevel === 3) sur.length = 0; try { localStorage.setItem('skySur', surLevel); } catch (e) {} } },
+  { t: 'Time of day', r: () => todMode === 'auto' ? 'auto · ' + tod() + ' by the clock' : todMode, f: () => { todMode = TOD[(TOD.indexOf(todMode) + 1) % TOD.length]; try { localStorage.setItem('skyTime', todMode); } catch (e) {} say('Time of day', todMode === 'auto' ? 'follows the clock · ' + tod() + ' now' : todMode); } },
   { t: 'Weather order', r: () => skyShuffle ? 'random' : 'in order', f: () => { skyShuffle = !skyShuffle; try { localStorage.setItem('skyShuffle', skyShuffle ? '1' : '0'); } catch (e) {} } },
   { t: 'More sky cams on YouTube', r: () => 'opens YouTube live', f: () => { closeMenu(); if (bridge) bridge.openYouTube('live sky cam 24/7 clouds'); else say('YouTube', 'only in the installed app'); } },
   { t: 'Live from the Space Station', r: () => 'opens YouTube live', f: () => { closeMenu(); if (bridge) bridge.openYouTube('ISS live earth view'); else say('YouTube', 'only in the installed app'); } },
@@ -971,7 +998,7 @@ const MENU = [
 ];
 const item = t => MENU.find(x => x.t === t);
 const TABS = [
-  ['Sky', ['Window frame', 'Projector points at', 'Window style', 'Show', 'Surprises', 'Weather order', 'Go to sky window']],
+  ['Sky', ['Window frame', 'Projector points at', 'Window style', 'Time of day', 'Show', 'Surprises', 'Weather order', 'Go to sky window']],
   ['Live', ['Live sky camera', 'New NASA photos now', 'More sky cams on YouTube', 'Live from the Space Station', 'YouTube space videos']],
   ['Sound', ['Sound', 'Connect speaker', 'Bluetooth settings']],
   ['Screen', ['Sleep timer', 'Hold this scene', 'Dimmer']],
