@@ -983,7 +983,8 @@ const MENU = [
   { t: 'Projector points at', r: () => ceil ? 'ceiling · glass roof overhead' : 'wall · window', f: () => { ceil = !ceil; beads.length = 0; snowCover = 0; try { localStorage.setItem('skyMount', ceil ? 'ceiling' : 'wall'); } catch (e) {} } },
   { t: 'Window style', r: () => STYLES[frameStyle], f: () => { frameStyle = (frameStyle + 1) % STYLES.length; frameOn = true; try { localStorage.setItem('skyStyle', frameStyle); localStorage.setItem('skyFrame', '1'); } catch (e) {} } },
   { t: 'Show', r: () => skyOnly ? 'sky window only' : 'all scenes', f: () => { skyOnly = !skyOnly; try { localStorage.setItem('skyOnly', skyOnly ? '1' : '0'); } catch (e) {} if (skyOnly && !scenes[cur].sky) { closeMenu(); go(-cur); } } },
-  { t: 'Live sky camera', r: () => LIVE_CAMS[liveI].n, f: () => { closeMenu(); liveNext(scenes[cur].sky === 'live' ? 1 : 0, true); } },
+  { t: 'Choose a live camera', r: () => LIVE_CAMS[liveI].n, f: () => openCamPick() },
+  { t: 'Next live camera', r: () => 'best sky right now', f: () => { closeMenu(); liveNext(scenes[cur].sky === 'live' ? 1 : 0, true); } },
   { t: 'Surprises', r: () => SUR_LEVELS[surLevel][0], f: () => { surLevel = (surLevel + 1) % SUR_LEVELS.length; nextSur = Math.min(nextSur, 8); if (surLevel === 3) sur.length = 0; try { localStorage.setItem('skySur', surLevel); } catch (e) {} } },
   { t: 'Time of day', r: () => todMode === 'auto' ? 'auto · ' + tod() + ' by the clock' : todMode, f: () => { todMode = TOD[(TOD.indexOf(todMode) + 1) % TOD.length]; try { localStorage.setItem('skyTime', todMode); } catch (e) {} say('Time of day', todMode === 'auto' ? 'follows the clock · ' + tod() + ' now' : todMode); } },
   { t: 'Weather order', r: () => skyShuffle ? 'random' : 'in order', f: () => { skyShuffle = !skyShuffle; try { localStorage.setItem('skyShuffle', skyShuffle ? '1' : '0'); } catch (e) {} } },
@@ -999,21 +1000,35 @@ const MENU = [
 const item = t => MENU.find(x => x.t === t);
 const TABS = [
   ['Sky', ['Window frame', 'Projector points at', 'Window style', 'Time of day', 'Show', 'Surprises', 'Weather order', 'Go to sky window']],
-  ['Live', ['Live sky camera', 'New NASA photos now', 'More sky cams on YouTube', 'Live from the Space Station', 'YouTube space videos']],
+  ['Live', ['Choose a live camera', 'Next live camera', 'New NASA photos now', 'More sky cams on YouTube', 'Live from the Space Station', 'YouTube space videos']],
   ['Sound', ['Sound', 'Connect speaker', 'Bluetooth settings']],
   ['Screen', ['Sleep timer', 'Hold this scene', 'Dimmer']],
 ].map(([n, ts]) => ({ n, items: ts.map(item) }));
 function drawMenu() { const m = document.getElementById('menu'); m.style.display = menuOpen ? 'block' : 'none';
   if (!menuOpen) return; const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), tab = TABS[menuT];
+  if (camPick) { const o = camPick.order, top = Math.min(Math.max(0, camPick.sel - 3), Math.max(0, o.length - 7));
+    m.innerHTML = `<div class="tabs"><div class="tab on">Live cameras · ${camPick.sel + 1} of ${o.length}</div></div>`
+      + o.slice(top, top + 7).map((ci, j) => { const c = LIVE_CAMS[ci]; return `<div class="row${top + j === camPick.sel ? ' sel' : ''}"><span>${ci === liveI ? '● ' : ''}${esc(c.n.split(' · ')[0])}</span><small>${esc(liveClock(c).replace(/^live · /, ''))}</small></div>`; }).join('')
+      + '<div class="hint">▲ ▼ choose · OK watch · ◀ or BACK return</div>'; return; }
   m.innerHTML = '<div class="tabs">' + TABS.map((x, i) => `<div class="tab${i === menuT ? ' on' : ''}">${x.n}</div>`).join('') + '</div>'
     + tab.items.map((x, i) => `<div class="row${i === menuI ? ' sel' : ''}"><span>${esc(x.t)}</span><small>${esc(x.r())}</small></div>`).join('')
     + '<div class="hint">◀ ▶ tabs · ▲ ▼ choose · OK select · BACK close</div>'; }
-function closeMenu() { menuOpen = false; drawMenu(); }
-window.backPressed = () => { if (menuOpen) { closeMenu(); return true; } return false; };
+function closeMenu() { menuOpen = false; camPick = null; drawMenu(); }
+window.backPressed = () => { if (camPick) { camPick = null; drawMenu(); return true; } if (menuOpen) { closeMenu(); return true; } return false; };
+// -- camera list: every live camera, sunrise and sunset first, then daytime, then night; OK watches the chosen one
+let camPick = null;
+function openCamPick() { const rank = { golden: 0, day: 1, night: 2 }, order = LIVE_CAMS.map((c, i) => i).sort((a, b) => rank[liveKind(LIVE_CAMS[a])] - rank[liveKind(LIVE_CAMS[b])]);
+  camPick = { order, sel: Math.max(0, order.indexOf(liveI)) }; drawMenu(); }
+function camPickKey(k) { const n = camPick.order.length;
+  if (k === 'ArrowDown') camPick.sel = (camPick.sel + 1) % n; else if (k === 'ArrowUp') camPick.sel = (camPick.sel + n - 1) % n;
+  else if (k === 'Enter') { liveI = camPick.order[camPick.sel]; closeMenu(); liveNext(0, true); return; }
+  else if (k === 'ArrowLeft' || k === 'Escape') camPick = null;
+  drawMenu(); }
 function onKey(e) {
   if (!began) { begin(); return; }
-  if (e.key === 'Menu' || e.key === 'ContextMenu' || (!menuOpen && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) { menuOpen = !menuOpen; if (menuOpen && scenes[cur].sky) { menuT = 0; menuI = 0; } drawMenu(); return; }   // the projector's own MENU key is taken by the system, so up/down opens the menu
+  if (e.key === 'Menu' || e.key === 'ContextMenu' || (!menuOpen && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) { menuOpen = !menuOpen; camPick = null; if (menuOpen && scenes[cur].sky) { menuT = 0; menuI = 0; } drawMenu(); return; }   // the projector's own MENU key is taken by the system, so up/down opens the menu
   if (e.key === 'Speaker') { connectSpeaker(); return; }
+  if (menuOpen && camPick) { camPickKey(e.key); return; }
   if (menuOpen) { const n = TABS[menuT].items.length;
     if (e.key === 'ArrowDown') menuI = (menuI + 1) % n; else if (e.key === 'ArrowUp') menuI = (menuI + n - 1) % n;
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { menuT = (menuT + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length; menuI = 0; }
