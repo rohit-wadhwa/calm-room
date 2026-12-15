@@ -1,0 +1,16 @@
+# signing key and build output: never commit
+*.keystore
+*.jks
+*.apk
+*.idsig
+android/out/
+
+# sky videos: large, rebuilt by sky/build_sky.py and pushed by sky/push.sh
+sky/out/
+sky/src/
+
+# local backups and macOS noise
+*.bak-*
+.DS_Store
+media/sound/
+.calm-tv

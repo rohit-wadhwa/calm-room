@@ -1,0 +1,1033 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calm Room</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none;font-family:system-ui,sans-serif}
+  canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);height:min(56.25vw,100vh);display:block;background:#000}
+  #hud{position:fixed;left:0;right:0;bottom:6vh;text-align:center;color:#cfd8ff;font-size:3.2vh;letter-spacing:.3em;
+       text-transform:uppercase;opacity:0;transition:opacity 1.2s;text-shadow:0 0 12px #5a6cff;pointer-events:none}
+  #hud small{display:block;margin-top:1.2vh;font-size:2vh;letter-spacing:.12em;opacity:.7;text-transform:none}
+  #hud.on{opacity:1}
+  #hud{z-index:5}
+  #photo{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;opacity:0;transition:opacity 2s;pointer-events:none;overflow:hidden;z-index:2}
+  #photo img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 3s}
+  #photo video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2.5s;background:#000}
+  /* menu: a compact popup with category tabs (left/right tabs, up/down items, OK choose, BACK close) */
+  #menu{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:62vw;background:rgba(8,10,24,.94);border:1px solid #3a4a9a;border-radius:2.4vh;
+        padding:2.6vh 0 2vh;z-index:8;display:none;color:#cfd8ff;font-size:3vh;box-shadow:0 0 6vh rgba(60,80,255,.35)}
+  #menu .tabs{display:flex;justify-content:center;margin:0 3vh 2.2vh;border-bottom:1px solid rgba(120,140,255,.18)}
+  #menu .tab{padding:1.2vh 3.2vh 1.6vh;font-size:2.6vh;letter-spacing:.12em;text-transform:uppercase;opacity:.5;border-bottom:.5vh solid transparent;margin-bottom:-1px}
+  #menu .tab.on{opacity:1;color:#fff;border-bottom-color:#7f95ff}
+  #menu .row{padding:1.45vh 4vh;margin:0 1.6vh;border-radius:1.2vh;display:flex;justify-content:space-between;align-items:baseline}
+  #menu .row.sel{background:#2b3a8f;color:#fff}
+  #menu .row small{opacity:.7;margin-left:4vh;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+  #menu .hint{margin-top:2vh;text-align:center;font-size:2vh;opacity:.45;letter-spacing:.05em}
+  html.vidmode,html.vidmode body,html.vidmode #photo{background:transparent}   /* native video shows through from behind the page */
+  #live{position:fixed;top:0;left:0;right:0;bottom:0;display:none;overflow:hidden;z-index:1;background:#000}
+  #live iframe{position:absolute;left:-10%;top:-10%;width:120%;height:120%;border:0;pointer-events:none}
+  html.overlay canvas{background:transparent;z-index:3}
+  /* loading screen while a sky video or live camera starts */
+  #loader{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6;
+    background:radial-gradient(ellipse at 50% 42%,#22355a 0%,#0b1222 55%,#04060b 100%);opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s;pointer-events:none}
+  #loader.on{opacity:1;visibility:visible;transition:opacity .4s}
+  .ld-sky{position:relative;width:150px;height:150px}
+  .ld-ring{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;border:2px solid rgba(255,255,255,.07);border-top-color:rgba(255,214,140,.9);border-right-color:rgba(255,214,140,.25);animation:ldspin 2.2s linear infinite}
+  .ld-ring.b{top:14px;left:14px;right:14px;bottom:14px;border-top-color:rgba(150,200,255,.55);border-right-color:transparent;animation-duration:3.4s;animation-direction:reverse}
+  .ld-sun{position:absolute;left:47px;top:47px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff8dc,#ffc86b 55%,#ff9d4d);
+    box-shadow:0 0 28px rgba(255,190,100,.55),0 0 70px rgba(255,170,80,.25);animation:ldglow 2.6s ease-in-out infinite}
+  .ld-cloud{position:absolute;left:30px;top:84px;width:44px;height:16px;border-radius:10px;background:#eef3fa;opacity:.92;animation:lddrift 5s ease-in-out infinite alternate;
+    box-shadow:14px -9px 0 2px #eef3fa,30px -2px 0 0 #eef3fa}
+  .ld-bird{position:absolute;top:30px;left:96px;width:12px;height:5px;border-top:2px solid rgba(220,230,245,.8);border-radius:50% 50% 0 0;animation:ldfly 3s ease-in-out infinite}
+  .ld-bird.b{top:40px;left:112px;transform:scale(.7);animation-delay:-1.2s}
+  .ld-t{margin-top:30px;font:500 20px/1.2 system-ui,sans-serif;color:#e8eef8;letter-spacing:.03em;text-align:center}
+  .ld-s{margin-top:8px;font:14px/1.3 system-ui,sans-serif;color:#8ea2c0;text-align:center;min-height:18px}
+  .ld-dots span{animation:lddot 1.4s infinite;opacity:.2}.ld-dots span:nth-child(2){animation-delay:.2s}.ld-dots span:nth-child(3){animation-delay:.4s}
+  @keyframes ldspin{to{transform:rotate(360deg)}}
+  @keyframes ldglow{50%{transform:scale(1.08);box-shadow:0 0 40px rgba(255,190,100,.75),0 0 95px rgba(255,170,80,.35)}}
+  @keyframes lddrift{to{transform:translateX(52px)}}
+  @keyframes ldfly{50%{transform:translate(-6px,-5px) scaleY(.6)}}
+  @keyframes lddot{40%{opacity:1}}                          /* sky window: birds, rain, frame drawn over the video */
+  #veil{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;opacity:0;pointer-events:none;z-index:4}
+  #mute{position:fixed;top:3vh;right:3vw;color:#9aa6d8;font-size:2vh;letter-spacing:.2em;text-transform:uppercase;opacity:0;transition:opacity .6s;pointer-events:none}
+  #start{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#02030a;
+         color:#cfd8ff;text-align:center;transition:opacity 1.5s}
+  #start h1{font-weight:300;letter-spacing:.5em;font-size:6vh;margin:0 0 2vh}
+  #start p{opacity:.65;font-size:2.4vh;line-height:1.7;margin:0}
+  #start.gone{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c" width="640" height="360"></canvas>
+<div id="photo"><img id="ph0" alt=""><img id="ph1" alt=""><video id="vid" muted playsinline preload="none"></video></div>
+<div id="live"></div>
+<div id="loader"><div class="ld-sky"><div class="ld-ring"></div><div class="ld-ring b"></div><div class="ld-sun"></div><div class="ld-cloud"></div><div class="ld-bird"></div><div class="ld-bird b"></div></div>
+  <div class="ld-t" id="ldT">Opening the sky window<span class="ld-dots"><span>.</span><span>.</span><span>.</span></span></div><div class="ld-s" id="ldS"></div></div>
+<div id="menu"></div>
+<div id="veil"></div>
+<div id="hud"></div>
+<div id="mute">sound off</div>
+<div id="start"><h1>CALM ROOM</h1>
+<p>Sky window · clouds · rain · thunder · space · aurora<br>Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</p></div>
+<script>
+"use strict";
+// ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = 640, H = 360, LEDGE = 356;            // LEDGE = moulding top: y 712 of 720, halved
+const hud = document.getElementById('hud');
+const TAU = Math.PI * 2;
+const hsl = (h, s, l, a = 1) => `hsla(${(h % 1 + 1) % 1 * 360},${s}%,${l}%,${a})`;
+const rnd = (() => { let s = 1234567; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const fade = (a) => { g.fillStyle = `rgba(0,0,6,${a})`; g.fillRect(0, 0, W, H); };
+function glowLine(x0, y0, x1, y1, hue, w, a) {   // cheap glow = 3 strokes, wide+faint to thin+bright
+  g.lineCap = 'round';
+  for (const [k, al] of [[4, .12], [2, .3], [1, 1]]) {
+    g.strokeStyle = hsl(hue, 80, k === 1 ? 82 : 60, al * a); g.lineWidth = w * k;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+}
+function ledge(t, hue) {
+  glowLine(0, LEDGE, W, LEDGE, hue, 1.4, .9);
+  const x = (t * 90) % (W + 120) - 60;
+  const gr = g.createLinearGradient(x - 60, 0, x, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.9)');
+  g.fillStyle = gr; g.fillRect(x - 60, LEDGE - 1, 60, 2);
+}
+
+// ---- scenes: each draw(t, dt) paints one frame. g uses additive blending for light.
+const scenes = [];
+// 1 Aurora
+scenes.push({ name: 'Aurora', hue: .45, draw(t) {
+  g.globalCompositeOperation = 'source-over'; fade(1);
+  g.globalCompositeOperation = 'lighter';
+  for (let r = 0; r < 4; r++) {
+    for (let x = 0; x < W; x += 4) {
+      const y = 110 + r * 28 + 45 * Math.sin(x * .011 + t * .25 + r * 1.7) + 22 * Math.sin(x * .027 - t * .4 + r);
+      const hgt = 90 + 40 * Math.sin(x * .02 + t * .3 + r * 2);
+      const gr = g.createLinearGradient(0, y - hgt, 0, y);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, hsl(.38 + r * .09 + .05 * Math.sin(t * .1), 85, 55, .13));
+      g.fillStyle = gr; g.fillRect(x, y - hgt, 4, hgt);
+    }
+  }
+  for (let i = 0; i < 40; i++) { const sx = (i * 97) % W, sy = (i * 53) % 150; g.fillStyle = `rgba(255,255,255,${.25 + .25 * Math.sin(t + i)})`; g.fillRect(sx, sy, 1, 1); }
+}});
+// 2 Breathing ring (4s in, 4s hold, 6s out)
+scenes.push({ name: 'Breathe', hue: .6, draw(t) {
+  fade(1); g.globalCompositeOperation = 'lighter';
+  const c = t % 14; let k, label;
+  if (c < 4) { k = c / 4; label = 'breathe in'; } else if (c < 8) { k = 1; label = 'hold'; } else { k = 1 - (c - 8) / 6; label = 'breathe out'; }
+  const e = k * k * (3 - 2 * k), r = 40 + 95 * e;
+  for (let i = 0; i < 14; i++) { g.strokeStyle = hsl(.55 + i * .012, 70, 55, .05 + .02 * e); g.lineWidth = 3 + i * 2.2; g.beginPath(); g.arc(W / 2, H / 2, r, 0, TAU); g.stroke(); }
+  g.strokeStyle = hsl(.58, 60, 85, .9); g.lineWidth = 1.5; g.beginPath(); g.arc(W / 2, H / 2, r, 0, TAU); g.stroke();
+  g.fillStyle = 'rgba(210,225,255,.6)'; g.font = '14px system-ui'; g.textAlign = 'center'; g.fillText(label, W / 2, H / 2 + 5);
+}});
+// 3 Tunnel of frames
+scenes.push({ name: 'Tunnel', hue: .78, draw(t) {
+  fade(1); g.globalCompositeOperation = 'lighter';
+  const n = 14;
+  for (let i = 0; i < n; i++) {
+    let z = ((i / n) + t * .035) % 1; z = Math.pow(z, 2.2);
+    const s = .02 + z * 1.15, w = W * s, h = H * s;
+    g.save(); g.translate(W / 2, H / 2); g.rotate(Math.sin(t * .3) * .08 * (1 - z));
+    const a = Math.min(1, z * 2.2) * (1 - Math.max(0, z - .9) * 10);
+    for (const [k, al] of [[3, .15], [1, 1]]) { g.strokeStyle = hsl(.72 + z * .25, 75, k === 1 ? 75 : 55, al * a); g.lineWidth = (.5 + 2 * z) * k; g.strokeRect(-w / 2, -h / 2, w, h); }
+    g.restore();
+  }
+}});
+// 4 Rain onto the wall moulding
+const drops = Array.from({ length: 34 }, (_, i) => ({ x: 0, sp: .35 + rnd() * .5, ph: rnd(), i, hue: .55 + rnd() * .2 }));
+scenes.push({ name: 'Rain', hue: .62, draw(t) {
+  fade(1); g.globalCompositeOperation = 'lighter';
+  for (const d of drops) {
+    const cyc = t * d.sp + d.ph, k = Math.floor(cyc), f = cyc - k;
+    d.x = 15 + ((Math.sin(k * 91.7 + d.i * 12.9898) * 43758.5453) % 1 + 1) % 1 * (W - 30);
+    if (f < .72) { const y = Math.pow(f / .72, 1.7) * LEDGE; for (let s = 0; s < 10; s++) glowLine(d.x, y - s * 5, d.x, y - (s + 1) * 5, d.hue, 1.1 * (1 - s / 10), 1 - s / 10); }
+    else { const r = (f - .72) / .28; g.strokeStyle = hsl(d.hue, 70, 75, 1 - r); g.lineWidth = 1.5 * (1 - r) + .5;
+      g.beginPath(); g.ellipse(d.x, LEDGE, 75 * r + 1, 11 * r + 1, 0, 0, TAU); g.stroke(); }
+  }
+  ledge(t, .6);
+}});
+// 5 Light columns rising from the ledge
+scenes.push({ name: 'Skyline', hue: .55, draw(t) {
+  fade(1); g.globalCompositeOperation = 'lighter';
+  const n = 40, cw = W / n;
+  for (let i = 0; i < n; i++) {
+    const hgt = (.15 + .85 * Math.pow(.5 + .5 * Math.sin(t * (.8 + (i * 7 % 5) * .25) + i * .5 + Math.sin(t * .3 + i) * 2), 2)) * 260;
+    const gr = g.createLinearGradient(0, LEDGE, 0, LEDGE - hgt);
+    gr.addColorStop(0, hsl(.55 + i / n * .35, 75, 62, .9)); gr.addColorStop(1, hsl(.55 + i / n * .35, 75, 62, .25));
+    g.fillStyle = gr; g.fillRect(i * cw + 1.5, LEDGE - hgt, cw - 3, hgt);
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(i * cw + 1.5, LEDGE - hgt - 6, cw - 3, 2);
+  }
+  ledge(t, .55);
+}});
+// 6 Fireflies
+const fl = Array.from({ length: 70 }, () => ({ x: rnd() * W, y: rnd() * H, a: rnd() * TAU, s: .1 + rnd() * .35, p: rnd() * TAU, h: .1 + rnd() * .12 }));
+scenes.push({ name: 'Fireflies', hue: .14, draw(t, dt) {
+  fade(.18); g.globalCompositeOperation = 'lighter';
+  for (const f of fl) {
+    f.a += (rnd() - .5) * .3; f.x = (f.x + Math.cos(f.a) * f.s * 60 * dt + W) % W; f.y = (f.y + Math.sin(f.a) * f.s * 60 * dt + H) % H;
+    const b = Math.max(0, Math.sin(t * .8 + f.p)); const r = 2 + 5 * b;
+    const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 3); gr.addColorStop(0, hsl(f.h, 90, 70, .9 * b)); gr.addColorStop(1, hsl(f.h, 90, 50, 0));
+    g.fillStyle = gr; g.beginPath(); g.arc(f.x, f.y, r * 3, 0, TAU); g.fill();
+  }
+}});
+// 7 Moonlit waves
+scenes.push({ name: 'Moon Waves', hue: .6, draw(t) {
+  fade(1); g.globalCompositeOperation = 'lighter';
+  const mx = 470, my = 85;
+  for (const [r, a] of [[70, .04], [48, .07], [30, .12], [20, .9]]) { g.fillStyle = `rgba(215,228,255,${a})`; g.beginPath(); g.arc(mx, my, r, 0, TAU); g.fill(); }
+  for (let l = 0; l < 9; l++) {
+    const base = 190 + l * 18, amp = 3 + l * 1.4;
+    g.beginPath();
+    for (let x = 0; x <= W; x += 6) { const y = base + amp * Math.sin(x * (.012 + l * .002) + t * (.4 + l * .06) + l); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.strokeStyle = hsl(.6 + l * .01, 60, 55, .25 + l * .05); g.lineWidth = 1.2; g.stroke();
+    const dx = Math.abs(((mx + 30 * Math.sin(t * .2 + l)) - mx)); // moon glitter on the water
+    g.fillStyle = `rgba(230,238,255,${.25 + .2 * Math.sin(t * 1.3 + l * 2)})`; g.fillRect(mx - 6 + dx + 5 * Math.sin(t + l), base + amp * Math.sin(mx * .012 + t * .4 + l), 12 - l, 1.5);
+  }
+}});
+
+// ================= SPACE =================
+const stars = Array.from({ length: 260 }, () => ({ x: rnd() * W, y: rnd() * H, z: .2 + rnd() * .8, p: rnd() * TAU, h: rnd() }));
+function drawStars(t, drift) {
+  for (const s of stars) {
+    const x = ((s.x - t * drift * s.z * 6) % W + W) % W, tw = .55 + .45 * Math.sin(t * (1 + s.z * 2) + s.p);
+    g.fillStyle = s.h < .15 ? hsl(.08, 70, 85, tw * (.35 + .65 * s.z)) : s.h < .3 ? hsl(.6, 70, 88, tw * (.35 + .65 * s.z)) : `rgba(255,255,255,${tw * (.3 + .6 * s.z)})`;
+    const sz = s.z > .9 ? 1.6 : 1; g.fillRect(x, s.y, sz, sz);
+  }
+}
+const clouds = Array.from({ length: 9 }, (_, i) => ({ x: rnd() * W, y: rnd() * H, r: 120 + rnd() * 160, h: [.75, .58, .9, .5, .05][i % 5], sp: .3 + rnd() * .5, p: rnd() * TAU }));
+let nebCv = null;
+function nebula(t, k) {               // painted once (9 big gradients), then a single cheap drawImage per frame
+  if (!nebCv) { nebCv = document.createElement('canvas'); nebCv.width = W + 60; nebCv.height = H + 40; const n = nebCv.getContext('2d'); n.globalCompositeOperation = 'lighter';
+    for (const c of clouds) { const gr = n.createRadialGradient(c.x + 30, c.y + 20, 0, c.x + 30, c.y + 20, c.r);
+      gr.addColorStop(0, hsl(c.h, 70, 45, .16)); gr.addColorStop(.5, hsl(c.h + .04, 70, 35, .07)); gr.addColorStop(1, hsl(c.h, 70, 30, 0));
+      n.fillStyle = gr; n.fillRect(c.x + 30 - c.r, c.y + 20 - c.r, c.r * 2, c.r * 2); } }
+  const a = g.globalAlpha; g.globalAlpha = a * k; g.drawImage(nebCv, -30 + 25 * Math.sin(t * .03), -20 + 15 * Math.cos(t * .025)); g.globalAlpha = a;
+}
+// value noise + fbm (for procedural planet textures)
+const hash2 = (x, y, s) => { const h = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); };
+function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, s, o) { let a = .5, f = 1, t = 0; for (let i = 0; i < o; i++) { t += a * vnoise(x * f, y * f, s + i); a *= .5; f *= 2; } return t / (1 - Math.pow(.5, o)); }
+const nt = (u, kx, ky, o, s) => fbm(u * kx, ky, s, o) * (1 - u) + fbm((u - 1) * kx, ky, s, o) * u;   // seam-free in u
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const cl01 = x => Math.max(0, Math.min(1, x));
+const TW = 192, TH = 96;
+function buildTex(type, seed) {
+  const tex = new Uint8ClampedArray(TW * TH * 3);
+  for (let y = 0; y < TH; y++) { const v = y / (TH - 1), lat = (v - .5) * 2;
+    for (let x = 0; x < TW; x++) { const u = x / TW; let c;
+      if (type === 'gas') { const w = nt(u, 3, v * 2, 3, seed), k = .5 + .5 * Math.sin(lat * 13 + w * 6);
+        c = mix(mix([150, 95, 60], [238, 214, 175], k), [205, 130, 72], cl01((w - .45) * 2.5));
+        const du = Math.min(Math.abs(u - .3), 1 - Math.abs(u - .3)), d = Math.hypot(du * 6.5, (v - .64) * 7.5); if (d < .5) c = mix(c, [196, 74, 52], (1 - d / .5) * .9); }
+      else if (type === 'saturn') { const w = nt(u, 3, v * 2, 3, seed), k = .5 + .5 * Math.sin(lat * 18 + w * 2.5); c = mix(mix([205, 175, 120], [236, 214, 160], k), [185, 150, 105], w * .5); }
+      else if (type === 'earth') { const n = nt(u, 5, v * 3, 5, seed), land = n > .54;
+        c = land ? mix([55, 125, 60], [150, 125, 85], cl01((n - .54) * 5)) : mix([12, 52, 125], [30, 105, 175], cl01(n * 1.6));
+        if (Math.abs(lat) > .84 + (nt(u, 8, v, 3, seed + 3) - .5) * .2) c = [238, 244, 250];
+        const cc = cl01((nt(u, 7, v * 4, 4, seed + 9) - .5) * 3.2) * .85; c = mix(c, [255, 255, 255], cc); }
+      else if (type === 'mars') { const n = nt(u, 4, v * 3, 5, seed), n2 = nt(u, 10, v * 5, 3, seed + 5); c = mix([120, 52, 30], [200, 110, 62], n); c = mix(c, [70, 34, 24], cl01((n2 - .55) * 3) * .6);
+        if (Math.abs(lat) > .9) c = mix(c, [240, 232, 226], cl01((Math.abs(lat) - .9) * 12)); }
+      else if (type === 'ice') { const w = nt(u, 2, v * 2, 3, seed), k = .5 + .5 * Math.sin(lat * 8 + w * 2); c = mix([40, 82, 200], [100, 165, 240], k * .8 + w * .2); }
+      else if (type === 'lava') { const n = nt(u, 6, v * 3, 5, seed), cr = Math.abs(n - .5); const crust = mix([28, 20, 20], [70, 46, 38], n);
+        c = cr < .045 ? mix(crust, [255, 140, 35], 1 - cr / .045) : crust; c = mix(c, [255, 90, 20], cl01(.5 - cr * 6) * .35); }
+      else { const w = nt(u, 3, v * 2, 3, seed), k = .5 + .5 * Math.sin(lat * 11 + w * 4); c = mix(mix([88, 48, 150], [212, 120, 205], k), [60, 30, 110], w * .4); }
+      const i = (y * TW + x) * 3; tex[i] = c[0]; tex[i + 1] = c[1]; tex[i + 2] = c[2];
+    } }
+  return tex;
+}
+function makeSphere(R) {
+  const D = R * 2 + 2, N = D * D, cx = R + 1, lonU = new Float32Array(N), vI = new Uint8Array(N), sh = new Float32Array(N), al = new Uint8Array(N);
+  const L = [-.55, -.3, .78], ln = Math.hypot(...L); L[0] /= ln; L[1] /= ln; L[2] /= ln;
+  for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) { const i = y * D + x, nx = (x - cx) / R, ny = (y - cx) / R, r2 = nx * nx + ny * ny;
+    if (r2 >= 1.02) continue; const r = Math.sqrt(r2), nz = Math.sqrt(Math.max(0, 1 - r2));
+    lonU[i] = Math.atan2(nx, nz) / TAU; vI[i] = Math.min(TH - 1, Math.max(0, (Math.asin(Math.max(-1, Math.min(1, ny))) / Math.PI + .5) * (TH - 1) | 0));
+    sh[i] = .05 + .95 * Math.pow(cl01(nx * L[0] + ny * L[1] + nz * L[2]), .75); al[i] = cl01((1 - r) * R) * 255; }
+  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = D; const c2 = cv2.getContext('2d');
+  return { R, D, N, lonU, vI, sh, al, cv: cv2, c2, img: c2.createImageData(D, D) };
+}
+function drawSphere(sp, tex, rot, px, py, atmoHue) {
+  const d = sp.img.data, { N, lonU, vI, sh, al } = sp;
+  sp.n = (sp.n | 0) + 1; const redo = sp.n % 3 === 1 || sp.tex !== tex; sp.tex = tex;
+  if (redo) for (let i = 0; i < N; i++) { const o = i * 4, a = al[i]; if (!a) { d[o + 3] = 0; continue; }
+    let uu = lonU[i] + rot; uu -= Math.floor(uu); const ti = (vI[i] * TW + ((uu * TW) | 0)) * 3, s = sh[i];
+    d[o] = tex[ti] * s; d[o + 1] = tex[ti + 1] * s; d[o + 2] = tex[ti + 2] * s; d[o + 3] = a; }
+  if (redo) sp.c2.putImageData(sp.img, 0, 0);
+  const prev = g.globalCompositeOperation, R = sp.R;
+  g.globalCompositeOperation = 'lighter';                                     // atmosphere glow behind the disc
+  const gr = g.createRadialGradient(px, py, R * .94, px, py, R * 1.28); gr.addColorStop(0, hsl(atmoHue, 80, 60, .4)); gr.addColorStop(1, hsl(atmoHue, 80, 50, 0));
+  g.fillStyle = gr; g.fillRect(px - R * 1.3, py - R * 1.3, R * 2.6, R * 2.6);
+  g.globalCompositeOperation = 'source-over'; g.drawImage(sp.cv, px - R - 1, py - R - 1); g.globalCompositeOperation = prev;
+}
+function ring(px, py, R, half, hue, a) {      // half 0 = far side (behind planet), 1 = near side
+  for (let i = 0; i < 9; i++) { const k = 1.38 + i * .09, al = (.18 + .5 * Math.abs(Math.sin(i * 1.9))) * a; g.strokeStyle = hsl(hue + i * .005, 40, 72, al); g.lineWidth = 3.2;
+    g.beginPath(); g.ellipse(px, py, R * k, R * k * .26, -.22, half ? 0 : Math.PI, half ? Math.PI : TAU); g.stroke(); }
+}
+const PLANETS = [
+  { name: 'Jupiter', type: 'gas', fact: 'The Great Red Spot is a storm wider than Earth, seen for 190+ years.', atmo: .08, rot: .018 },
+  { name: 'Saturn', type: 'saturn', ring: .12, fact: 'Its rings span ~280,000 km but are mostly under 1 km thick.', atmo: .12, rot: .02 },
+  { name: 'Earth', type: 'earth', fact: 'The only world we know with life. From far away it is a pale blue dot.', atmo: .58, rot: .012 },
+  { name: 'Mars', type: 'mars', fact: 'Olympus Mons is about 2.5 times the height of Everest.', atmo: .03, rot: .012 },
+  { name: 'Neptune', type: 'ice', fact: 'Winds here reach about 2,000 km/h, the fastest in the solar system.', atmo: .6, rot: .016 },
+  { name: 'Lava world (exoplanet)', type: 'lava', fact: 'Worlds like 55 Cancri e orbit so close their surface is molten.', atmo: .03, rot: .01 },
+  { name: 'Ringed giant (imagined)', type: 'purple', ring: .82, fact: 'Thousands of real exoplanets are known. Each is a whole new world.', atmo: .8, rot: .018 },
+];
+let bigSphere = null, tourI = 0, tourT = 0, tourTex = null;
+function tourLoad(i) { if (!bigSphere) bigSphere = makeSphere(108); tourTex = buildTex(PLANETS[i].type, 11 + i * 17); tourT = 0; const p = PLANETS[i]; say(p.name, p.fact, 9000); }
+// Space Window: nebula, drifting stars, shooting stars, Earth with a moon
+let smallSphere = null, earthTex = null; const shoot = []; let nextShoot = 3;
+scenes.push({ name: 'Space Window', hue: .6, draw(t, dt) {
+  if (!smallSphere) { smallSphere = makeSphere(66); earthTex = buildTex('earth', 5); }
+  g.globalCompositeOperation = 'source-over'; fade(1); g.globalCompositeOperation = 'lighter';
+  nebula(t, 1); drawStars(t, 1);
+  nextShoot -= dt; if (nextShoot < 0) { nextShoot = 5 + rnd() * 5; shoot.push({ x: 60 + rnd() * 400, y: rnd() * 120, l: 0 }); }
+  for (let i = shoot.length - 1; i >= 0; i--) { const s = shoot[i]; s.l += dt; const px = s.x + s.l * 260, py = s.y + s.l * 120, a = 1 - s.l / .9;
+    if (a <= 0) { shoot.splice(i, 1); continue; } glowLine(px - 44, py - 20, px, py, .58, 1.1, a); }
+  const px = 160, py = 245, ma = t * .12, mx = px + 150 * Math.cos(ma), my = py - 70 + 26 * Math.sin(ma), front = Math.sin(ma) > 0;
+  const moon = () => { const gr = g.createRadialGradient(mx - 3, my - 3, 1, mx, my, 9); gr.addColorStop(0, 'rgba(235,235,240,1)'); gr.addColorStop(1, 'rgba(60,60,70,1)'); g.globalCompositeOperation = 'source-over'; g.fillStyle = gr; g.beginPath(); g.arc(mx, my, 8, 0, TAU); g.fill(); g.globalCompositeOperation = 'lighter'; };
+  if (!front) moon(); drawSphere(smallSphere, earthTex, t * .004, px, py, .58); if (front) moon();
+}});
+// Spiral galaxy
+const gal = Array.from({ length: 2600 }, () => { const arm = Math.floor(rnd() * 4), r = Math.pow(rnd(), .7), th = arm * Math.PI / 2 + r * 5.2 + (rnd() + rnd() + rnd() - 1.5) * .3 * (1.1 - r * .4);
+  const h = .12 + r * .5, l = 60 + (1 - r) * 25; return { r, th, s: rnd() < .08 ? 2 : 1, c: hsl(h, 70, l, .25 + rnd() * .65) }; });
+scenes.push({ name: 'Spiral Galaxy', hue: .6, draw(t) {
+  g.globalCompositeOperation = 'source-over'; fade(1); g.globalCompositeOperation = 'lighter';
+  drawStars(t, .2);
+  const cx = W / 2, cy = H / 2, z = 1 + .06 * Math.sin(t * .05), RG = 245 * z, ang = t * .02, cs = Math.cos(-.45), sn = Math.sin(-.45);
+  for (const p of gal) { const th = p.th + ang * (1.3 - p.r * .6), x = Math.cos(th) * p.r * RG, y = Math.sin(th) * p.r * RG * .45;
+    g.fillStyle = p.c; g.fillRect(cx + x * cs - y * sn, cy + x * sn + y * cs, p.s, p.s); }
+  for (const [r, h, a] of [[110, .1, .22], [52, .12, .35], [20, .13, .7]]) { const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, hsl(h, 80, 80, a)); gr.addColorStop(1, hsl(h, 80, 60, 0)); g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2); }
+}});
+// Planet tour (28 s per world, with a fact)
+scenes.push({ name: 'Planet Tour', hue: .1, len: 200, draw(t, dt) {
+  if (!tourTex) tourLoad(tourI);
+  tourT += dt; if (tourT > 28) { tourI = (tourI + 1) % PLANETS.length; tourLoad(tourI); }
+  const p = PLANETS[tourI], a = Math.min(1, tourT / 2.5, (28 - tourT) / 2.5);
+  g.globalCompositeOperation = 'source-over'; fade(1); g.globalCompositeOperation = 'lighter';
+  nebula(t, .6); drawStars(t, .3);
+  g.globalAlpha = Math.max(0, a); const cx = W / 2, cy = H / 2;
+  if (p.ring) ring(cx, cy, 108, 0, p.ring, 1);
+  drawSphere(bigSphere, tourTex, t * p.rot, cx, cy, p.atmo);
+  if (p.ring) ring(cx, cy, 108, 1, p.ring, 1);
+  g.globalAlpha = 1;
+}});
+// Star Drift: slow flight through stars (3 batched paths per frame, light on the projector)
+const warp = Array.from({ length: 240 }, () => ({ x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd() }));
+scenes.push({ name: 'Star Drift', hue: .6, draw(t, dt) {
+  g.globalCompositeOperation = 'source-over'; fade(1); g.globalCompositeOperation = 'lighter';
+  nebula(t, .5); const sp = .09, bands = [[], [], []];
+  for (const s of warp) { const z0 = s.z; s.z -= dt * sp; if (s.z < .02) { s.x = rnd() * 2 - 1; s.y = rnd() * 2 - 1; s.z = 1; continue; }
+    const sx = W / 2 + s.x / s.z * 95, sy = H / 2 + s.y / s.z * 95;
+    if (sx < 0 || sx > W || sy < 0 || sy > H) { if (s.z < .6) s.z = .02; continue; }
+    bands[s.z > .66 ? 0 : s.z > .33 ? 1 : 2].push(W / 2 + s.x / z0 * 95, H / 2 + s.y / z0 * 95, sx, sy); }
+  g.lineCap = 'round';
+  bands.forEach((b, i) => { g.strokeStyle = `rgba(${200 + i * 25},${220 + i * 15},255,${.3 + i * .32})`; g.lineWidth = .8 + i * .7; g.beginPath();
+    for (let k = 0; k < b.length; k += 4) { g.moveTo(b[k], b[k + 1]); g.lineTo(b[k + 2] + .6, b[k + 3]); } g.stroke(); });
+}});
+// Deep Space: real NASA photographs with a slow drift (DOM layer, so they show at full sharpness)
+const PHOTOS = [
+  { f: 'carina', n: 'Cosmic Cliffs · Carina Nebula', d: 'A star nursery about 7,600 light-years away. Webb telescope.' },
+  { f: 'andromeda', n: 'Andromeda Galaxy', d: 'Our nearest large galaxy, 2.5 million light-years away. Ultraviolet view.' },
+  { f: 'jupiter', n: 'Jupiter', d: 'Cloud bands and the Great Red Spot, the largest storm we know.' },
+  { f: 'pillars', n: 'Pillars of Creation', d: 'Towers of gas and dust in the Eagle Nebula. Hubble telescope.' },
+  { f: 'bluemarble', n: 'Earth · Blue Marble', d: 'Our home, photographed from orbit in 2012.' },
+  { f: 'crab', n: 'Crab Nebula', d: 'What is left of a star seen exploding in the year 1054.' },
+  { f: 'whirlpool', n: 'Whirlpool Galaxy', d: 'A spiral galaxy tens of millions of light-years away.' },
+  { f: 'saturn-earth', n: "Earth between Saturn's rings", d: 'That dot is Earth, seen by Cassini from 1.4 billion km away.' },
+  { f: 'orion', n: 'Orion Nebula', d: 'The closest big star nursery to Earth, about 1,350 light-years away.' },
+  { f: 'helix', n: 'Helix Nebula', d: 'A dying star shedding its outer layers, about 650 light-years away.' },
+  { f: 'jupiter-crescent', n: 'Crescent Jupiter', d: 'Jupiter from behind, a view never possible from Earth. Juno.' },
+  { f: 'nile', n: 'The Nile at night', d: 'City lights along the river, photographed from space.' },
+];
+for (const p of PHOTOS) p.src = 'media/' + p.f + '.jpg';
+// Live photos: newest real photos from NASA's public image library (mostly taken from the Space Station:
+// auroras, the Milky Way, city lights). Fetched once a day when the app opens, or on demand from the menu.
+// (NASA's "picture of the day" feed was tried first; it currently returns only a logo, so it is not used.)
+const NASA_API = 'https://images-api.nasa.gov/search?media_type=image&center=JSC&page_size=15';
+const TOPICS = ['aurora', 'Milky Way', 'city lights', 'airglow', 'lightning', 'moon', 'sunrise', 'storm'];
+const SKIP = /astronaut|crew|portrait|engineer|spacewalk|pose|inside|module|dragon|soyuz|cygnus|starliner|robotic|canadarm|experiment|hardware|flight engineer|commander/i;
+let live = [];
+try { live = JSON.parse(localStorage.getItem('nasaItems2') || '[]'); } catch (e) { live = []; }
+const allPhotos = () => live.concat(PHOTOS);
+const day = () => new Date().toISOString().slice(0, 10);
+function fetchNasa(mode) {                       // 'daily' = newest of three topics; 'more' = two random topics, random page
+  const yr = new Date().getFullYear() - 1;
+  const picks = mode === 'more' ? TOPICS.slice().sort(() => Math.random() - .5).slice(0, 2) : TOPICS.slice(0, 3);
+  const page = mode === 'more' ? 1 + Math.floor(Math.random() * 2) : 1;
+  return Promise.all(picks.map(q => fetch(NASA_API + '&year_start=' + yr + '&page=' + page + '&q=' + encodeURIComponent(q))
+    .then(r => r.ok ? r.json() : { collection: { items: [] } }).catch(() => ({ collection: { items: [] } })))).then(rs => {
+    const got = [], titles = new Set(live.map(x => x.n));
+    for (const r of rs) for (const it of (r.collection.items || [])) {
+      const m = it.data && it.data[0], l = it.links && it.links[0]; if (!m || !l || !l.href || SKIP.test(m.title + ' ' + (m.description || '').slice(0, 200))) continue;
+      const n = m.title.length > 64 ? m.title.slice(0, 62) + '…' : m.title; if (titles.has(n)) continue; titles.add(n);
+      const base = l.href.replace(/^http:/, 'https:').replace(/ /g, '%20');
+      got.push({ src: base.replace(/~(thumb|small|medium)\.jpg$/, '~large.jpg'), alt: base.replace(/~(thumb|small)\.jpg$/, '~medium.jpg'), n, cover: 1,
+        dt: (m.date_created || '').slice(0, 10), d: 'Real photo from the Space Station · ' + (m.date_created || '').slice(0, 10) + ' · NASA' });
+    }
+    if (!got.length) return Promise.reject('none');
+    live = got.concat(live).sort((a, b) => a.dt < b.dt ? 1 : -1).slice(0, 45);
+    try { localStorage.setItem('nasaItems2', JSON.stringify(live)); localStorage.setItem('nasaDay2', day()); } catch (e) {}
+    phI = -1; phT = 99; return got.length;
+  });
+}
+function dailyNasa() { let d = ''; try { d = localStorage.getItem('nasaDay2'); } catch (e) {} if (d !== day()) fetchNasa('daily').catch(() => {}); }
+let phI = -1, phT = 99, phSlot = 0;
+function photoShow(i) {
+  const img = document.getElementById('ph' + phSlot), old = document.getElementById('ph' + (1 - phSlot)), p = allPhotos()[i], dir = i % 2;
+  img.onerror = () => { if (p.alt && img.src !== p.alt) img.src = p.alt; else phT = 99; };   // no large size: try medium, else move on
+  img.style.objectFit = p.cover ? 'cover' : 'contain';
+  img.onload = () => { img.style.opacity = 1; old.style.opacity = 0; say(p.n, p.d, 9000); };
+  img.src = p.src; phSlot = 1 - phSlot;
+}
+scenes.push({ name: 'Deep Space · real photos', hue: .6, photo: true, len: 900, draw(t, dt) {
+  g.globalCompositeOperation = 'source-over'; fade(1);
+  phT += dt; if (phT > 30) { phT = 0; phI = (phI + 1) % allPhotos().length; photoShow(phI); }
+}});
+const VIDEO_URL = 'https://images-assets.nasa.gov/video/jsc2021m000138_4K_Earth_Views_Extended_Cut_for_Earth_Day_%202021_210422-4KMP4/jsc2021m000138_4K_Earth_Views_Extended_Cut_for_Earth_Day_%202021_210422-4KMP4~medium.mp4';
+const vid = document.getElementById('vid'); let vidReady = false, vidSave = 0;
+vid.addEventListener('playing', () => { vid.style.opacity = 1; });
+vid.loop = true;
+let vidUrl = '', skyMissing = false;
+function skyFail() { loaded();                             // no sky video: draw the generated sky instead, say how to add the real one
+  skyMissing = true; document.documentElement.classList.remove('vidmode'); document.documentElement.classList.remove('overlay'); vid.style.opacity = 0;
+  if (vidUrl) { vid.pause(); if (window.Calm && window.Calm.videoStop) window.Calm.videoStop(); } vidUrl = ''; document.getElementById('photo').style.opacity = 0;
+  say('Sky video not on the projector', 'showing the generated sky · run sky/push.sh on the Mac', 6000);
+}
+function videoFail() { loaded();
+  if (scenes[cur].sky) { skyFail(); return; }
+  if (scenes[cur].video) { document.documentElement.classList.remove('vidmode'); vidUrl = ''; say('Video needs internet', 'moving to the next scene', 4000); setTimeout(() => { if (scenes[cur].video) go(1); }, 3500); }
+}
+vid.addEventListener('error', () => { if (vidUrl) videoFail(); });
+// -- loading screen: shown from asking for a video or camera until its first frame is on screen
+let ldTimer = 0, ldSlow = 0;
+function loading(title, sub) { const el = document.getElementById('loader');
+  document.getElementById('ldT').firstChild.nodeValue = title; document.getElementById('ldS').textContent = sub || '';
+  el.classList.add('on'); clearTimeout(ldSlow); clearTimeout(ldTimer);
+  ldSlow = setTimeout(() => { document.getElementById('ldS').textContent = 'slow connection · still trying'; }, 12000);
+  ldTimer = setTimeout(loaded, 45000); }                // never leave it up for good
+function loaded() { clearTimeout(ldSlow); clearTimeout(ldTimer); document.getElementById('loader').classList.remove('on'); }
+window.videoReady = loaded;
+function videoOn(url) {                          // url '' = no video
+  const b = window.Calm; if (!url && !liveOn) loaded();
+  if (b && b.videoStart) { document.documentElement.classList.toggle('vidmode', !!url);
+    if (url !== vidUrl) { if (vidUrl) b.videoStop(); if (url) { loadingFor(url); b.videoStart(url); } } vidUrl = url; return; }
+  if (url) { if (url !== vidUrl) { loadingFor(url); vid.addEventListener('playing', loaded, { once: true }); vid.style.opacity = 0; vid.src = url; vidReady = url === VIDEO_URL;
+      if (!vidReady) vid.addEventListener('loadedmetadata', () => { vid.currentTime = rnd() * Math.max(0, vid.duration - 20); }, { once: true });   // sky: start anywhere
+      if (vidReady) { let t0 = 0; try { t0 = +localStorage.getItem('vidT') || 0; } catch (e) {}
+        vid.addEventListener('loadedmetadata', () => { if (t0 > 5 && t0 < vid.duration - 60) vid.currentTime = t0; }, { once: true }); } }
+    vidUrl = url; const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  else { vid.style.opacity = 0; if (vidUrl) vid.pause(); vidUrl = ''; }
+}
+window.videoFailed = videoFail;
+function loadingFor(url) { const sc = scenes[cur]; loading(sc.sky ? 'Opening the sky window' : 'Loading the video', sc.name.replace(/^Sky window · /, '')); }
+scenes.push({ name: 'Earth from orbit · real video', hue: .6, video: true, len: 1200, draw(t, dt) {
+  g.globalCompositeOperation = 'source-over'; fade(1);
+  vidSave += dt; if (vidSave > 15 && vidReady) { vidSave = 0; try { localStorage.setItem('vidT', vid.currentTime | 0); } catch (e) {} }
+}});
+scenes.unshift(...scenes.splice(-6));        // space scenes first
+scenes.unshift(scenes.splice(5, 1)[0]);      // real video second
+scenes.unshift(scenes.splice(5, 1)[0]);      // real photos open the show
+
+// ================= SKY WINDOW =================
+// Real sky footage (sky/out/sky-*.mp4, pushed to the projector by sky/push.sh) plays on the native player behind the page.
+// The canvas stays transparent on top of it and adds what makes it a window: birds, planes, rain beads on the glass,
+// lightning flashes and a skylight frame. Sounds are real recordings (media/sound) looped with crossfades.
+let frameOn = true;
+// Where the projector shines. Ceiling: the picture is straight overhead, so the sky window behaves like a glass roof:
+// rain and snow come down toward you and land on the glass, birds walk on it, nothing piles on a sill.
+let ceil = true; try { ceil = localStorage.getItem('skyMount') !== 'wall'; } catch (e) {}
+function skyUrl(name) {
+  if (bridge && bridge.skyUrl) return bridge.skyUrl(name) || '';    // installed app: file in its own storage, '' if missing
+  return 'sky/out/sky-' + name + '.mp4';                            // browser on the Mac (run.sh)
+}
+// -- birds: small dark flocks crossing, seen from below
+const flocks = []; let nextFlock = 4;
+function spawnFlock(big) {
+  const fromLeft = rnd() < .5, ang = (fromLeft ? 0 : Math.PI) + (rnd() - .5) * .9, sp = 26 + rnd() * 22, n = big ? 5 + (rnd() * 9 | 0) : 1 + (rnd() * 4 | 0);
+  const x = W / 2 - Math.cos(ang) * 420 + (rnd() - .5) * 200, y = H / 2 - Math.sin(ang) * 260 + (rnd() - .5) * 180, v = rnd() < .5;
+  const m = []; for (let i = 0; i < n; i++) { const k = v ? Math.ceil(i / 2) * (i % 2 ? 1 : -1) : 0;   // V formation or loose group
+    m.push({ dx: v ? -Math.abs(k) * 9 : (rnd() - .5) * 40, dy: v ? k * 8 : (rnd() - .5) * 30, ph: rnd() * TAU, s: 3.4 + rnd() * 2.2, glide: rnd() * 9 }); }
+  flocks.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, a: ang, m, age: 0 });
+}
+function drawBirds(t, dt, rate, big) {
+  nextFlock -= dt; if (nextFlock < 0) { nextFlock = rate * (.6 + rnd() * .8); spawnFlock(big && rnd() < .5); }
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(18,22,30,.85)'; g.lineWidth = 1.5;
+  for (let i = flocks.length - 1; i >= 0; i--) { const f = flocks[i]; f.age += dt; f.x += f.vx * dt; f.y += f.vy * dt;
+    if (f.age > 40) { flocks.splice(i, 1); continue; }
+    const c = Math.cos(f.a), s = Math.sin(f.a); g.beginPath();
+    for (const b of f.m) { const bx = f.x + b.dx * c - b.dy * s, by = f.y + b.dx * s + b.dy * c;
+      const gl = (t + b.glide) % 9 < 3, w = gl ? .15 : Math.sin(t * 9 + b.ph), sz = b.s, tip = -sz * .55 * w;   // flap, sometimes glide
+      // wings spread across the flight direction
+      const px = -s, py = c, lx = bx + px * sz, ly = by + py * sz, rx = bx - px * sz, ry = by - py * sz;
+      g.moveTo(lx + c * tip, ly + s * tip); g.quadraticCurveTo(bx + px * sz * .45 + c * sz * .35, by + py * sz * .45 + s * sz * .35, bx, by);
+      g.quadraticCurveTo(bx - px * sz * .45 + c * sz * .35, by - py * sz * .45 + s * sz * .35, rx + c * tip, ry + s * tip); }
+    g.stroke(); }
+}
+// -- planes: tiny, high, with a growing contrail and blinking lights; a far-off rumble while one passes
+const planes = []; let nextPlane = 25;
+function drawPlanes(t, dt, rate) {
+  nextPlane -= dt; if (nextPlane < 0) { nextPlane = rate * (.7 + rnd() * .6);
+    const a = rnd() * TAU, x = W / 2 - Math.cos(a) * 380, y = H / 2 - Math.sin(a) * 240, sp = 13 + rnd() * 6;
+    planes.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a, age: 0, pts: [], drop: 0 }); planeSound(); }
+  for (let i = planes.length - 1; i >= 0; i--) { const p = planes[i]; p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.age > 70) { planes.splice(i, 1); continue; }
+    p.drop -= dt; if (p.drop < 0) { p.drop = .6; p.pts.push({ x: p.x - Math.cos(p.a) * 5, y: p.y - Math.sin(p.a) * 5, t: p.age }); if (p.pts.length > 60) p.pts.shift(); }
+    for (let k = 1; k < p.pts.length; k++) { const q0 = p.pts[k - 1], q1 = p.pts[k], age = p.age - q1.t, al = Math.max(0, .55 - age / 40);   // contrail spreads and fades
+      if (al <= 0) continue; g.strokeStyle = `rgba(255,255,255,${al})`; g.lineWidth = 1 + age * .14; g.beginPath(); g.moveTo(q0.x, q0.y); g.lineTo(q1.x, q1.y); g.stroke(); }
+    const c = Math.cos(p.a), s = Math.sin(p.a);
+    g.strokeStyle = 'rgba(235,238,245,.95)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(p.x - c * 3, p.y - s * 3); g.lineTo(p.x + c * 3, p.y + s * 3);    // body
+    g.moveTo(p.x - s * 3, p.y + c * 3); g.lineTo(p.x + s * 3, p.y - c * 3); g.stroke();                                                           // wings
+    const bl = t % 1.1; if (bl < .08) { g.fillStyle = 'rgba(255,70,60,1)'; g.fillRect(p.x - s * 3 - .8, p.y + c * 3 - .8, 1.8, 1.8); }
+    if (bl > .5 && bl < .56) { g.fillStyle = '#fff'; g.fillRect(p.x + s * 3 - .8, p.y - c * 3 - .8, 1.8, 1.8); } }
+}
+// -- raindrops on the glass: beads land, grow, some run down and leave a trail
+const beads = [], runs = [];
+const falls = [], rings = []; let tilt = rnd() * TAU;
+function land(x, y) {                           // a drop hits the roof glass: a quick splash ring, then a bead (or a fatter one)
+  if (x < 0 || x > W || y < 0 || y > H) return; if (rings.length < 30) rings.push({ x, y, t: 0 });
+  const near = beads.find(b => b.life > 0 && Math.abs(b.x - x) < b.r + 2 && Math.abs(b.y - y) < b.r + 2);
+  if (near) { near.r = Math.min(4.2, near.r + .35); near.life += 6; } else if (beads.length < 190) beads.push({ x, y, r: .7 + Math.pow(rnd(), 2) * 2.2, life: 25 + rnd() * 30 });
+  if (rnd() < .4 && beads.length < 190) { const a = rnd() * TAU; beads.push({ x: x + Math.cos(a) * 5, y: y + Math.sin(a) * 5, r: .5 + rnd() * .5, life: 8 + rnd() * 10 }); }
+}
+function drawGlassUp(dt, rate) {
+  // looking straight up: falling drops come out of the sky toward you, spreading out from the middle as they near the glass
+  for (let n = rate * dt * .9 + rnd(); n > 1; n--) if (falls.length < 45) { const a = rnd() * TAU, d = rnd() * 125; falls.push({ x: W / 2 + Math.cos(a) * d * 1.6, y: H / 2 + Math.sin(a) * d, z: 0, v: 1 + rnd() * .9 }); }
+  g.strokeStyle = 'rgb(225,233,245)'; g.lineCap = 'round';
+  for (let i = falls.length - 1; i >= 0; i--) { const f = falls[i]; f.z += f.v * dt; const k = 1 + f.z * f.z * 3, px = W / 2 + (f.x - W / 2) * k, py = H / 2 + (f.y - H / 2) * k;
+    if (f.z >= 1) { falls.splice(i, 1); land(px, py); continue; }
+    g.globalAlpha = .12 + .45 * f.z; g.lineWidth = .5 + f.z * 1.3; g.beginPath(); g.moveTo(px, py); g.lineTo(px + (px - W / 2) * .05 * f.z, py + (py - H / 2) * .05 * f.z); g.stroke(); }
+  g.globalAlpha = 1;
+  for (let n = rate * dt * .7 + rnd(); n > 1; n--) land(rnd() * W, rnd() * H);
+  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t > .4) { rings.splice(i, 1); continue; }
+    g.strokeStyle = `rgba(230,238,250,${.4 * (1 - r.t / .4)})`; g.lineWidth = .7; g.beginPath(); g.arc(r.x, r.y, 1.5 + r.t * 24, 0, TAU); g.stroke(); }
+  if (rnd() < dt * .05) tilt += (rnd() - .5) * .6;
+  for (let i = beads.length - 1; i >= 0; i--) { const b = beads[i]; b.life -= dt; if (b.life <= 0) { beads.splice(i, 1); continue; }
+    if (b.r > 2.7) { b.x += Math.cos(tilt) * 7 * dt; b.y += Math.sin(tilt) * 7 * dt; }      // fat drops creep along the sloped glass
+    bead(b.x, b.y, b.r, Math.min(1, b.life / 4)); }
+}
+function drawGlass(dt, rate) {
+  if (ceil) return drawGlassUp(dt, rate);
+  for (let n = rate * dt + rnd(); n > 1; n--) if (beads.length < 150) beads.push({ x: rnd() * W, y: rnd() * H, r: .7 + Math.pow(rnd(), 2) * 2.4, life: 18 + rnd() * 25 });
+  if (runs.length < 5 && rnd() < dt * .5) { const b = beads.find(q => q.r > 2.1); if (b) { runs.push({ x: b.x, y: b.y, r: b.r, v: 0, tr: [] }); b.life = 0; } }
+  for (let i = runs.length - 1; i >= 0; i--) { const d = runs[i]; d.v = Math.min(110, d.v + (rnd() < .7 ? 160 : -90) * dt); if (d.v > 0) d.y += d.v * dt; d.x += (rnd() - .5) * .8;
+    d.tr.push(d.x, d.y); if (d.tr.length > 160) d.tr.splice(0, 2);
+    for (const b of beads) if (b.life > 0 && Math.abs(b.x - d.x) < d.r + b.r && Math.abs(b.y - d.y) < d.r + b.r) { b.life = 0; d.r = Math.min(3.4, d.r + b.r * .2); }
+    if (d.y > H + 8) { runs.splice(i, 1); continue; }
+    g.strokeStyle = 'rgba(215,225,240,.13)'; g.lineWidth = d.r * .9; g.beginPath(); g.moveTo(d.tr[0], d.tr[1]); for (let k = 2; k < d.tr.length; k += 2) g.lineTo(d.tr[k], d.tr[k + 1]); g.stroke();
+    bead(d.x, d.y, d.r, 1); }
+  for (let i = beads.length - 1; i >= 0; i--) { const b = beads[i]; b.life -= dt; if (b.life <= 0) { beads.splice(i, 1); continue; } bead(b.x, b.y, b.r, Math.min(1, b.life / 4)); }
+}
+function bead(x, y, r, a) {                     // a drop works like a tiny lens: dark rim below, bright spot above
+  g.fillStyle = `rgba(190,205,225,${.16 * a})`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  g.strokeStyle = `rgba(0,0,10,${.28 * a})`; g.lineWidth = .7; g.beginPath(); g.arc(x, y, r, .2, Math.PI - .2); g.stroke();
+  g.fillStyle = `rgba(255,255,255,${.6 * a})`; g.fillRect(x - r * .45, y - r * .5, Math.max(.7, r * .45), Math.max(.7, r * .45));
+}
+// -- lightning: a flicker over the whole window, thunder a moment later (sooner and louder when close)
+let nextBolt = 6, bolt = -1;
+function drawLightning(dt) {
+  nextBolt -= dt; if (nextBolt < 0) { nextBolt = 8 + rnd() * 16; bolt = 0; const dist = rnd(); setTimeout(() => thunder(1 - dist * .6), 300 + dist * 2800); }
+  if (bolt < 0) return; bolt += dt; const k = bolt;
+  const a = k < .07 ? .55 : k < .14 ? .05 : k < .24 ? .38 : k < .3 ? .08 : Math.max(0, .25 * (1 - (k - .3) / .6));
+  if (k > 1) { bolt = -1; return; }
+  g.fillStyle = `rgba(215,222,255,${a})`; g.fillRect(0, 0, W, H);
+}
+// -- window styles (menu: Window style). The dark parts are wall: on the projector they are simply no light.
+const STYLES = ['Skylight · 4 panes', 'Classic · 6 panes', 'Picture window', 'Arched window', 'Round porthole', 'Attic roof window'];
+let frameStyle = 0; try { frameStyle = Math.max(0, Math.min(STYLES.length - 1, +(localStorage.getItem('skyStyle') || 0))); } catch (e) {}
+try { frameOn = localStorage.getItem('skyFrame') !== '0'; } catch (e) {}
+const WALL = 'rgba(12,10,9,.98)', WOOD = 'rgba(46,32,20,.98)';
+function edgeShade(b) {
+  for (const [x0, x1] of [[b, b + 30], [W - b, W - b - 30]]) { const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(Math.min(x0, x1), 0, 30, H); }
+  for (const [y0, y1] of [[b, b + 24], [H - b, H - b - 24]]) { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, Math.min(y0, y1), W, 24); }
+}
+function panes(b, cols, rows, m, col) { g.fillStyle = col; g.fillRect(0, 0, W, b); g.fillRect(0, H - b, W, b); g.fillRect(0, 0, b, H); g.fillRect(W - b, 0, b, H);
+  for (let c = 1; c < cols; c++) g.fillRect(b + (W - 2 * b) * c / cols - m / 2, 0, m, H); for (let r = 1; r < rows; r++) g.fillRect(0, b + (H - 2 * b) * r / rows - m / 2, W, m);
+  g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(b, b, W - 2 * b, 1); g.fillRect(b, b, 1, H - 2 * b); }
+function maskOut(shape, col) { g.fillStyle = col; g.beginPath(); g.rect(0, 0, W, H); shape(); g.fill('evenodd'); }
+function frameBottom() { return [11, 14, 8, -1, -1, 11][frameStyle]; }     // where snow can settle (-1: nowhere)
+let sheenCv = null;
+function glassSheen() {                         // ceiling: a faint sheen and a soft reflection tell you there is glass overhead
+  if (!sheenCv) { sheenCv = document.createElement('canvas'); sheenCv.width = W; sheenCv.height = H; const c = sheenCv.getContext('2d');
+    const gr = c.createLinearGradient(0, 0, W, H); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.28, 'rgba(255,255,255,.055)'); gr.addColorStop(.33, 'rgba(255,255,255,0)');
+    gr.addColorStop(.6, 'rgba(255,255,255,0)'); gr.addColorStop(.64, 'rgba(255,255,255,.035)'); gr.addColorStop(.7, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    const v = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 420); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,10,.22)'); c.fillStyle = v; c.fillRect(0, 0, W, H); }
+  g.drawImage(sheenCv, 0, 0);
+}
+function skyFrame() {
+  if (ceil) glassSheen();
+  if (!frameOn) return;
+  switch (frameStyle) {
+    case 0: edgeShade(11); panes(11, 2, 2, 4, 'rgba(14,11,9,.97)'); break;
+    case 1: edgeShade(14); panes(14, 3, 2, 5, WOOD); g.fillStyle = WOOD; g.fillRect(0, H - 22, W, 22); break;
+    case 2: edgeShade(8); panes(8, 1, 1, 0, 'rgba(28,30,34,.98)'); break;
+    case 3: { const cx = W / 2, top = 18, bot = H - 12, hw = 205, ry = 130;            // tall arch with a centre bar and a transom
+      const arch = () => { g.moveTo(cx - hw, bot); g.lineTo(cx - hw, top + ry); g.ellipse(cx, top + ry, hw, ry, 0, Math.PI, TAU); g.lineTo(cx + hw, bot); g.closePath(); };
+      maskOut(arch, WALL); g.strokeStyle = WOOD; g.lineWidth = 10; g.beginPath(); arch(); g.stroke();
+      g.fillStyle = WOOD; g.fillRect(cx - 2.5, top, 5, bot - top); g.fillRect(cx - hw, top + ry, hw * 2, 5); break; }
+    case 4: { const cx = W / 2, cy = H / 2, r = 158;                                  // ship porthole: brass ring with bolts
+      maskOut(() => { g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, TAU); }, WALL);
+      g.strokeStyle = 'rgba(120,92,48,.98)'; g.lineWidth = 16; g.beginPath(); g.arc(cx, cy, r + 4, 0, TAU); g.stroke();
+      g.strokeStyle = 'rgba(200,170,110,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r - 3, 0, TAU); g.stroke();
+      g.fillStyle = 'rgba(70,52,26,1)'; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.beginPath(); g.arc(cx + Math.cos(a) * (r + 5), cy + Math.sin(a) * (r + 5), 2.4, 0, TAU); g.fill(); } break; }
+    case 5: { const q = [[70, 12], [W - 70, 12], [W - 10, H - 11], [10, H - 11]];          // roof window seen at a slant: narrower at the top
+      const sh = () => { g.moveTo(q[0][0], q[0][1]); for (let k = 1; k < 4; k++) g.lineTo(q[k][0], q[k][1]); g.closePath(); };
+      maskOut(sh, WALL); g.strokeStyle = 'rgba(30,30,32,.98)'; g.lineWidth = 9; g.beginPath(); sh(); g.stroke();
+      g.fillStyle = 'rgba(30,30,32,.98)'; g.beginPath(); g.moveTo(W / 2 - 2, 12); g.lineTo(W / 2 + 2, 12); g.lineTo(W / 2 + 3, H - 11); g.lineTo(W / 2 - 3, H - 11); g.fill(); break; }
+  }
+}
+// -- sound: real recordings. Beds loop with a 3 s crossfade between two players; thunder is one-shot.
+const SND = 'media/sound/';
+function Bed(file, gain) { this.e = [new Audio(SND + file), new Audio(SND + file)]; this.g = gain; this.i = 0; this.xf = false; this.on = false; this.k = 0;
+  for (const a of this.e) { a.preload = 'auto'; a.volume = 0; } }
+Bed.prototype.tick = function (dt, want) {
+  this.k = Math.max(0, Math.min(1, this.k + (want ? dt / 2 : -dt / 2)));          // 2 s fade when a scene starts or ends
+  this.boost = Math.max(0, (this.boost || 0) - dt);
+  const a = this.e[this.i], b = this.e[1 - this.i], lv = Math.min(1, this.g * (this.boost > 0 ? 1.8 : 1) * vol * (soundOn ? 1 : 0) * this.k);
+  if (this.k > 0 && !this.on) { this.on = true; const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+  if (this.k === 0 && this.on) { this.on = false; a.pause(); b.pause(); this.xf = false; return; }
+  if (!this.on) return;
+  const left = (a.duration || 1e9) - a.currentTime;
+  if (left < 3 && !this.xf) { this.xf = true; b.currentTime = 0; const p = b.play(); if (p && p.catch) p.catch(() => {}); }
+  if (this.xf) { const x = Math.max(0, Math.min(1, left / 3)); a.volume = lv * x; b.volume = lv * (1 - x);
+    if (left <= .05 || a.ended) { a.pause(); this.i = 1 - this.i; this.xf = false; } }
+  else a.volume = lv;
+};
+let beds = null;
+const THUNDER = ['1296', '1297', '1278', '1298', '1292', '1294'].map(n => SND + 'thunder-' + n + '.mp3');
+function thunder(loud) { if (!soundOn || !scenes[cur].sky) return; const a = new Audio(THUNDER[rnd() * THUNDER.length | 0]); a.volume = Math.min(1, .9 * vol * loud * 1.4); const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+function planeSound() {                          // distant jet: low filtered noise that swells and fades over ~30 s
+  if (!ac || !soundOn) return; const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = rnd() * 2 - 1;
+  const src = ac.createBufferSource(), lp = ac.createBiquadFilter(), gn = ac.createGain(), now = ac.currentTime; src.buffer = buf; src.loop = true;
+  lp.type = 'lowpass'; lp.frequency.value = 260; gn.gain.setValueAtTime(0, now); gn.gain.linearRampToValueAtTime(.32 * vol, now + 12); gn.gain.linearRampToValueAtTime(0, now + 32);
+  src.connect(lp); lp.connect(gn); gn.connect(ac.destination); src.start(now); src.stop(now + 33);
+}
+function skySound(dt) {
+  if (!began) return;
+  if (!beds) beds = { birds: new Bed('birds.mp3', .55), birds2: new Bed('birds2.mp3', .35), breeze: new Bed('breeze.mp3', .45), wind: new Bed('wind.mp3', .5),
+    rain: new Bed('rain.mp3', .8), glass: new Bed('glass.mp3', .45) };
+  if (!beds.blizzard) Object.assign(beds, { blizzard: new Bed('blizzard.mp3', .4), crickets: new Bed('crickets.mp3', .45), crickets2: new Bed('crickets2.mp3', .4) });
+  const sk = scenes[cur].sky, mixes = { clear: ['birds', 'wind'], cloudy: ['breeze', 'wind'], rain: ['rain', 'glass'], storm: ['rain', 'glass', 'wind'], made: ['birds2', 'wind'],
+    snow: ['blizzard', 'wind'], fog: ['breeze', 'birds2'], night: ['crickets2'], aurora: ['crickets', 'wind'], live: ['breeze'] };
+  const want = sk ? mixes[sk] : [];
+  for (const k in beds) beds[k].tick(dt, want.indexOf(k) >= 0);
+}
+// -- snow: flakes drift down with gusts of wind; some stick to the glass and melt; snow settles on the frame
+const flakes = Array.from({ length: 170 }, () => ({ x: rnd() * W, y: rnd() * H, z: .25 + rnd() * .75, ph: rnd() * TAU }));
+const stuck = []; let windX = 0, windT = 0, windGoal = 0, snowLedge = 0, snowCover = 0, gust = 0, frostCv = null;
+function drawSnow(t, dt, heavy) {
+  windT -= dt; if (windT < 0) { windT = 6 + rnd() * 10; windGoal = (rnd() - .5) * (heavy ? 60 : 30); }
+  windX += (windGoal + gust * 90 - windX) * Math.min(1, dt * .6); gust = Math.max(0, gust - dt * .2);
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  if (ceil) for (const f of flakes) {          // looking up: flakes grow as they come down toward you, then land on the glass
+    if (f.u === undefined || f.u >= 1) { const a = rnd() * TAU, d = rnd() * 135; f.x = W / 2 + Math.cos(a) * d * 1.6; f.y = H / 2 + Math.sin(a) * d; f.u = f.u === undefined ? rnd() : 0; }
+    f.u += (.1 + .1 * f.z) * dt * (heavy ? 1.35 : 1); const k = 1 + f.u * f.u * 3.2;
+    const px = W / 2 + (f.x - W / 2) * k + (Math.sin(t * .9 + f.ph) * 7 + windX * .5) * f.u, py = H / 2 + (f.y - H / 2) * k + Math.cos(t * .7 + f.ph) * 6 * f.u;
+    if (f.u >= 1) { if (px > 0 && px < W && py > 0 && py < H && rnd() < .08 && stuck.length < 90) stuck.push({ x: px, y: py, r: .9 + rnd() * 1.6, life: 25 + rnd() * 35 }); snowCover = Math.min(1, snowCover + (heavy ? .0009 : .0005)); continue; }
+    const r = .25 + f.u * 2.3 * (.55 + .45 * f.z); g.globalAlpha = .25 + .65 * f.u; if (r < 1.2) g.fillRect(px, py, r * 1.4, r * 1.4); else { g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill(); } }
+  else for (const f of flakes) { f.y += (10 + 26 * f.z) * dt * (heavy ? 1.3 : 1); f.x += (windX * f.z + Math.sin(t * .9 + f.ph) * 9 * f.z) * dt;
+    if (f.y > H + 4) { f.y = -4; f.x = rnd() * W; if (rnd() < .025 && stuck.length < 60) stuck.push({ x: rnd() * W, y: rnd() * H, r: .8 + rnd() * 1.6, life: 20 + rnd() * 30 }); }
+    if (f.x > W + 4) f.x -= W + 8; else if (f.x < -4) f.x += W + 8;
+    const r = .5 + f.z * 1.6; g.globalAlpha = .35 + .6 * f.z; if (r < 1.2) g.fillRect(f.x, f.y, r * 1.4, r * 1.4); else { g.beginPath(); g.arc(f.x, f.y, r, 0, TAU); g.fill(); } }
+  g.globalAlpha = 1;
+  for (let i = stuck.length - 1; i >= 0; i--) { const k = stuck[i]; k.life -= dt; if (k.life <= 0) { stuck.splice(i, 1); continue; }   // flakes on the glass, melting into tiny beads
+    const a = Math.min(1, k.life / 8); if (k.life > 8) { g.strokeStyle = `rgba(255,255,255,${.7 * a})`; g.lineWidth = .6; g.beginPath();
+      for (let m = 0; m < 3; m++) { const an = m * Math.PI / 3 + k.x; g.moveTo(k.x - Math.cos(an) * k.r * 1.6, k.y - Math.sin(an) * k.r * 1.6); g.lineTo(k.x + Math.cos(an) * k.r * 1.6, k.y + Math.sin(an) * k.r * 1.6); } g.stroke(); }
+    else bead(k.x, k.y, k.r * .7, a); }
+  if (!frostCv) { frostCv = document.createElement('canvas'); frostCv.width = W; frostCv.height = H; const c = frostCv.getContext('2d'); c.strokeStyle = 'rgba(235,245,255,.22)'; c.lineWidth = .6;
+    for (let n = 0; n < 420; n++) { const e = n % 4, d = Math.pow(rnd(), 2.5) * 46, u = rnd(); let x = e === 0 ? d : e === 1 ? W - d : u * W, y = e === 2 ? d : e === 3 ? H - d : u * H;   // frost creeping in from the edges
+      if (e < 2) y = u * H; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rnd() - .5) * 12; y += (rnd() - .5) * 12; c.lineTo(x, y); } c.stroke(); } }
+  g.globalAlpha = heavy ? .9 : .6; g.drawImage(frostCv, 0, 0); g.globalAlpha = 1;
+  if (ceil && snowCover > .01) {                 // snow settling on the roof glass, thickest at the edges, a little more each minute
+    const gr = g.createRadialGradient(W / 2, H / 2, 300 - snowCover * 170, W / 2, H / 2, 400); gr.addColorStop(0, 'rgba(244,247,252,0)'); gr.addColorStop(1, `rgba(244,247,252,${.75 * snowCover})`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = snowCover * .8; g.drawImage(frostCv, 0, 0); g.globalAlpha = 1; }
+}
+function drawLedge() {                           // snow piling up on the bottom of the frame, slowly
+  const b = frameBottom(); if (ceil || !frameOn || b < 0) return; snowLedge = Math.min(9, snowLedge + .004);
+  const y = H - (frameStyle === 1 ? 22 : b); g.fillStyle = 'rgba(245,248,252,.95)'; g.beginPath(); g.moveTo(0, y);
+  for (let x = 0; x <= W; x += 16) g.lineTo(x, y - snowLedge * (.7 + .3 * Math.sin(x * .05) + .2 * Math.sin(x * .17)));
+  g.lineTo(W, y); g.closePath(); g.fill();
+}
+// -- fog: slow wisps drifting over the glass and a little condensation
+const wisps = Array.from({ length: 7 }, () => ({ x: rnd() * W, y: rnd() * H, r: 90 + rnd() * 120, v: 4 + rnd() * 8 }));
+function drawFog(dt) { for (const w of wisps) { w.x += w.v * dt; if (w.x - w.r > W) w.x = -w.r;
+  const gr = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.r); gr.addColorStop(0, 'rgba(235,238,242,.22)'); gr.addColorStop(1, 'rgba(235,238,242,0)'); g.fillStyle = gr; g.fillRect(w.x - w.r, w.y - w.r, w.r * 2, w.r * 2); } }
+
+// ================= SURPRISES =================
+// Every 20-80 s something rare happens, different for each weather, never the same twice in a row.
+// SUR_SETS is the compatibility list: an element appears only in weathers where it belongs (a leaf can stick to the glass in rain,
+// but never snow in rain, butterflies in a storm or a robin at night). Each surprise remembers its weather and is dropped if that changes.
+// Combined with a random weather order, random scene lengths and random start points in the videos, no two evenings look alike.
+const sur = []; let nextSur = 18, lastSur = '';
+const SUR_LEVELS = [['often', 12, 30], ['normal', 20, 60], ['rare', 60, 150], ['off', 0, 0]];   // name, min and random extra seconds between surprises
+let surLevel = 1; try { surLevel = Math.max(0, Math.min(3, +(localStorage.getItem('skySur') || 1))); } catch (e) {}
+const SUR_SETS = { clear: ['balloon', 'kite', 'butterfly', 'geese', 'heli', 'leaf', 'perch', 'paper', 'rainbow', 'balloons'], made: ['balloon', 'kite', 'butterfly', 'geese', 'perch', 'paper', 'heli'],
+  cloudy: ['geese', 'leaf', 'perch', 'balloon', 'heli', 'kite', 'paper'], rain: ['drops', 'perch', 'rainbow', 'drops', 'leaf'], storm: ['bolt', 'bolt', 'drops', 'bolt'],
+  snow: ['crystal', 'robin', 'gust', 'crystal', 'geese'], fog: ['beams', 'geese', 'owl', 'beams'], night: ['meteor', 'shower', 'satellite', 'iss', 'lanterns', 'owl', 'meteor'], aurora: ['meteor', 'satellite', 'lanterns', 'owl', 'iss'] };
+const pick = a => a[rnd() * a.length | 0];
+function noiseBurst(freq, q, dur, peak, lfo) {   // small synthesized sounds for surprises (balloon burner, helicopter)
+  if (!ac || !soundOn) return; const len = ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = rnd() * 2 - 1;
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain(), now = ac.currentTime; src.buffer = buf; src.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  gn.gain.setValueAtTime(0, now); gn.gain.linearRampToValueAtTime(peak * vol, now + dur * .3); gn.gain.linearRampToValueAtTime(0, now + dur);
+  src.connect(f); f.connect(gn);
+  if (lfo) { const o = ac.createOscillator(), og = ac.createGain(), m = ac.createGain(); o.frequency.value = lfo; og.gain.value = .5; m.gain.value = .5; o.connect(og); og.connect(m.gain); gn.connect(m); m.connect(ac.destination); o.start(now); o.stop(now + dur + .1); }
+  else gn.connect(ac.destination);
+  src.start(now); src.stop(now + dur + .1);
+}
+function across(speed) { const a = rnd() * TAU; return { x: W / 2 - Math.cos(a) * 400, y: H / 2 - Math.sin(a) * 250, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed }; }
+function makeSurprise(k) {
+  const P = (o, draw) => Object.assign({ t: 0, d: 60, draw }, o);
+  switch (k) {
+    case 'balloon': case 'balloons': { const n = k === 'balloons' ? 3 : 1, cols = [['#e8452c', '#f6c33b'], ['#2f6fd6', '#f2f2f2'], ['#3cae5a', '#f6c33b'], ['#8a3fc9', '#f08a24']];
+      const bs = Array.from({ length: n }, (_, i) => Object.assign(across(7 + rnd() * 4), { r: 10 + rnd() * 10, c: pick(cols), off: i * 40 }));
+      return P({ d: 75 }, function (s) { for (const b of bs) { const x = b.x + b.vx * s.t - b.off, y = b.y + b.vy * s.t + Math.sin(s.t * .3 + b.off) * 6, r = b.r * (1 + s.t / 200);
+        for (let w = 0; w < 10; w++) { g.fillStyle = b.c[w % 2]; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, w / 10 * TAU, (w + 1) / 10 * TAU); g.fill(); }   // seen from below: a striped disc
+        const burn = (s.t + b.off) % 9 < .6; if (burn) { g.fillStyle = 'rgba(255,170,60,.9)'; g.beginPath(); g.arc(x, y, r * .25, 0, TAU); g.fill(); if (b === bs[0] && (s.t % 9) < dt0) noiseBurst(900, .6, 1.2, .25); }
+        g.fillStyle = 'rgba(40,28,16,.95)'; g.fillRect(x - r * .14, y - r * .14, r * .28, r * .28); } }); }
+    case 'kite': { const x0 = 120 + rnd() * 400, y0 = 80 + rnd() * 160, c = pick(['#e8452c', '#2f6fd6', '#f6c33b', '#e04aa0']), tail = [];
+      return P({ d: 50 }, function (s) { const out = Math.max(0, s.t - 42) * 60, x = x0 + Math.sin(s.t * .7) * 25 + out, y = y0 + Math.sin(s.t * 1.1) * 14 - out * .4, a = Math.sin(s.t * .9) * .4;
+        g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x0 - 40, H + 10); g.stroke();
+        tail.unshift(x, y); if (tail.length > 40) tail.length = 40; g.strokeStyle = c; g.lineWidth = 1.2; g.beginPath(); for (let k = 0; k < tail.length; k += 2) g.lineTo(tail[k] + k * .3, tail[k + 1] + k * .8 + Math.sin(s.t * 5 + k) * 1.5); g.stroke();
+        g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 0); g.lineTo(0, 16); g.lineTo(-8, 0); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(0, -12); g.lineTo(0, 16); g.moveTo(-8, 0); g.lineTo(8, 0); g.stroke(); g.restore(); }); }
+    case 'butterfly': { const c = pick([['#f08a24', '#1a1a1a'], ['#3d7be0', '#101830'], ['#f6e04a', '#2a2a2a'], ['#ffffff', '#555']]); let x = rnd() < .5 ? -20 : W + 20, y = 60 + rnd() * 240, vx = (x < 0 ? 1 : -1) * 30, vy = 0;
+      return P({ d: 30 }, function (s, dt) { vy += (rnd() - .5) * 140 * dt; vy *= .97; x += vx * dt + Math.sin(s.t * 3) * .6; y += vy * dt; const f = Math.abs(Math.sin(s.t * 14)) * .85 + .15;   // flutters close to the glass
+        g.save(); g.translate(x, y); g.rotate(vx > 0 ? .3 : -.3);
+        for (const side of [-1, 1]) { g.fillStyle = c[0]; g.beginPath(); g.ellipse(side * 9 * f, -4, 9 * f, 8, side * .3, 0, TAU); g.fill(); g.beginPath(); g.ellipse(side * 6 * f, 7, 6 * f, 6, -side * .4, 0, TAU); g.fill();
+          g.fillStyle = c[1]; g.beginPath(); g.arc(side * 12 * f, -7, 1.8 * f + .3, 0, TAU); g.fill(); }
+        g.fillStyle = c[1]; g.fillRect(-1, -9, 2, 20); g.restore(); }); }
+    case 'geese': { spawnFlock(true); const f = flocks[flocks.length - 1]; f.m.length = 0; for (let i = 0; i < 13; i++) { const kk = Math.ceil(i / 2) * (i % 2 ? 1 : -1); f.m.push({ dx: -Math.abs(kk) * 10, dy: kk * 9, ph: i * .7, s: 4.2, glide: 0 }); }
+      return P({ d: 1 }, () => {}); }
+    case 'heli': { const o = across(22); noiseBurst(140, 1.5, 26, .55, 14);
+      return P({ d: 32 }, function (s) { const x = o.x + o.vx * s.t, y = o.y + o.vy * s.t, a = Math.atan2(o.vy, o.vx);
+        g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(25,28,34,.92)'; g.beginPath(); g.ellipse(0, 0, 7, 3.2, 0, 0, TAU); g.fill(); g.fillRect(-16, -.8, 10, 1.6); g.fillRect(-17, -2.5, 2, 5);
+        g.strokeStyle = 'rgba(25,28,34,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 12, 0, TAU); g.stroke(); g.strokeStyle = 'rgba(25,28,34,.8)'; const r = s.t * 40; g.beginPath(); g.moveTo(-Math.cos(r) * 12, -Math.sin(r) * 12); g.lineTo(Math.cos(r) * 12, Math.sin(r) * 12); g.stroke();
+        if (s.t % 1 < .1) { g.fillStyle = '#f33'; g.fillRect(-2, -1, 3, 3); } g.restore(); }); }
+    case 'leaf': if (ceil) { const x = 60 + rnd() * 520, y = 40 + rnd() * 280, c = pick(['#c8641e', '#d9a12a', '#a33c1f', '#7a8f2a']), r0 = rnd() * TAU, dir = rnd() * TAU;
+        return P({ d: 34 }, function (s) { const fall = Math.max(0, 1 - s.t / 2.2), slide = s.t > 26 ? Math.pow(s.t - 26, 2) * 6 : 0, sc = 1 + fall * 1.5;   // drops onto the roof glass, lies there, slides off
+          const lx = x + Math.cos(dir) * slide + fall * 30 * Math.sin(s.t * 3), ly = y + Math.sin(dir) * slide; g.save(); g.translate(lx, ly); g.rotate(r0 + fall * s.t * 3); g.scale(sc, sc); g.globalAlpha = .9 - fall * .4;
+          g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 9, 4.5, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(60,30,10,.6)'; g.lineWidth = .6; g.beginPath(); g.moveTo(-11, 0); g.lineTo(9, 0);
+          for (const q of [-4, 0, 4]) { g.moveTo(q, 0); g.lineTo(q + 3, -3); g.moveTo(q, 0); g.lineTo(q + 3, 3); } g.stroke(); g.restore(); g.globalAlpha = 1; }); }
+    {  let x = -10, y = 40 + rnd() * 200; const c = pick(['#c8641e', '#d9a12a', '#a33c1f', '#7a8f2a']); let rot = 0, stick = 6 + rnd() * 10, stop = 120 + rnd() * 380;
+      return P({ d: 40 }, function (s, dt) { const moving = x < stop || s.t > stick + 4; if (moving) { x += 70 * dt; y += Math.sin(s.t * 3) * 1.2 + 6 * dt; rot += dt * 4; }   // blows in, sticks to the wet glass, blows away
+        g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 9, 4.5, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(60,30,10,.6)'; g.lineWidth = .6; g.beginPath(); g.moveTo(-11, 0); g.lineTo(9, 0); g.stroke(); g.restore(); }); }
+    case 'perch': case 'robin': if (ceil) { let x = 120 + rnd() * 400, y = 80 + rnd() * 200, hd = rnd() * TAU, step = 0, peck = 0, fly = 0;   // a bird walking on the glass, seen from underneath
+        return P({ d: 30 }, function (s, dt) { const inn = Math.min(1, s.t / 1.2); if (s.t > 25) { fly += dt; x += Math.cos(hd) * fly * 160 * dt * 4; y += Math.sin(hd) * fly * 160 * dt * 4; }
+          else if (s.t > 1.2) { step -= dt; if (step < 0) { step = .5 + rnd() * 1.8; if (rnd() < .35) peck = .5; else { hd += (rnd() - .5) * 1.6; x += Math.cos(hd) * 7; y += Math.sin(hd) * 7; } } peck = Math.max(0, peck - dt); }
+          const sc = 3.6 - inn * 1.7 + (s.t > 25 ? fly * 2 : 0), c = Math.cos(hd), si = Math.sin(hd), pk = peck > 0 ? Math.sin(peck * 25) * 1.5 : 0;
+          g.save(); g.translate(x, y); g.rotate(hd); g.scale(sc, sc); g.globalAlpha = s.t > 25 ? Math.max(0, 1 - fly) : .93;
+          g.fillStyle = 'rgba(30,26,24,.55)'; g.beginPath(); g.ellipse(0, 0, 9, 6, 0, 0, TAU); g.fill();                 // soft shadow of the body through the glass
+          g.fillStyle = 'rgba(20,18,16,.92)'; g.beginPath(); g.ellipse(0, 0, 6.5, 4.2, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(6.5 + pk, 0, 2.6, 0, TAU); g.fill();
+          g.beginPath(); g.moveTo(-5, -1.5); g.lineTo(-11, 0); g.lineTo(-5, 1.5); g.fill(); g.fillStyle = 'rgba(200,150,40,.9)'; g.fillRect(8.8 + pk, -.5, 2.2, 1);
+          if (k === 'robin') { g.fillStyle = 'rgba(217,83,30,.8)'; g.beginPath(); g.ellipse(2.5, 0, 3, 2.6, 0, 0, TAU); g.fill(); }
+          if (s.t < 1.2 || s.t > 25) { const f = Math.sin(s.t * 30) * 4; g.fillStyle = 'rgba(20,18,16,.85)'; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(2, 0); g.lineTo(-3, sd * (10 + f)); g.lineTo(-6, sd * 2); g.fill(); } }
+          else { g.strokeStyle = 'rgba(120,90,50,.95)'; g.lineWidth = .5; for (const sd of [-1, 1]) { const fx = (step > .3 ? 1 : -1) * sd * .8; g.beginPath();   // little feet pressed on the glass
+            g.moveTo(fx, sd * 2.4); g.lineTo(fx + 2.6, sd * 2.4 - 1.2); g.moveTo(fx, sd * 2.4); g.lineTo(fx + 2.8, sd * 2.4 + .4); g.moveTo(fx, sd * 2.4); g.lineTo(fx + 2.4, sd * 2.4 + 1.6); g.moveTo(fx, sd * 2.4); g.lineTo(fx - 1.8, sd * 2.4); g.stroke(); } }
+          g.restore(); g.globalAlpha = 1; }); }
+    {  const red = k === 'robin', bar = frameOn && frameStyle !== 4; const x = 100 + rnd() * 440, y = bar && [0, 1].includes(frameStyle) ? (frameStyle === 0 ? H / 2 : 14 + (H - 28) / 2) : H - Math.max(12, frameBottom());
+      let fly = null;
+      return P({ d: 26 }, function (s, dt) { let bx = x + (s.t > 6 && s.t < 7 ? (s.t - 6) * 14 : s.t >= 7 ? 14 : 0), by = y - 6;   // lands, hops once, looks around, flies off
+        if (s.t < 1.5) { by = y - 6 - (1.5 - s.t) * 90; bx = x - (1.5 - s.t) * 60; } if (s.t > 20) { fly = fly || { t: 0 }; fly.t += dt; bx += fly.t * 80; by -= fly.t * 70; }
+        const flap = s.t < 1.5 || s.t > 20 ? Math.sin(s.t * 30) * 5 : 0, head = Math.sin(s.t * 1.3) > .6 ? 1.5 : 0;
+        g.fillStyle = 'rgba(28,24,22,.96)'; g.beginPath(); g.ellipse(bx, by, 6, 4.2, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(bx + 5 + head, by - 4, 2.8, 0, TAU); g.fill();
+        g.beginPath(); g.moveTo(bx - 5, by); g.lineTo(bx - 11, by - 3); g.lineTo(bx - 10, by + 1); g.fill(); g.fillRect(bx + 7.5 + head, by - 4.5, 2.2, 1);
+        if (red) { g.fillStyle = '#d9531e'; g.beginPath(); g.ellipse(bx + 3, by + 1, 3, 2.6, 0, 0, TAU); g.fill(); }
+        if (flap) { g.fillStyle = 'rgba(28,24,22,.9)'; g.beginPath(); g.moveTo(bx - 2, by - 2); g.lineTo(bx - 8, by - 8 - flap); g.lineTo(bx + 3, by - 3); g.fill(); } }); }
+    case 'paper': { const o = across(30); return P({ d: 26 }, function (s) { const loop = s.t > 9 && s.t < 12 ? (s.t - 9) / 3 * TAU : 0, x = o.x + o.vx * s.t + (loop ? Math.sin(loop) * 22 : 0), y = o.y + o.vy * s.t - (loop ? (1 - Math.cos(loop)) * 22 : 0), a = Math.atan2(o.vy, o.vx) - loop;
+      g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(250,250,250,.95)'; g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, -6); g.lineTo(-4, 0); g.lineTo(-7, 6); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = .6; g.beginPath(); g.moveTo(10, 0); g.lineTo(-4, 0); g.stroke(); g.restore(); }); }
+    case 'rainbow': { const cx = rnd() < .5 ? 80 : 560, cy = H + 120, R = 330;
+      return P({ d: 45 }, function (s) { const a = Math.min(1, s.t / 8, (45 - s.t) / 8) * .22, cols = ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#0a84ff', '#5e5ce6', '#bf5af2'];
+        g.lineWidth = 4; cols.forEach((c, i) => { g.globalAlpha = a; g.strokeStyle = c; g.beginPath(); g.arc(cx, cy, R - i * 4, Math.PI, TAU); g.stroke(); }); g.globalAlpha = 1; }); }
+    case 'drops': { for (let n = 0; n < 26; n++) beads.push({ x: rnd() * W, y: rnd() * H, r: 1.6 + rnd() * 2.2, life: 15 + rnd() * 20 }); return P({ d: 1 }, () => {}); }
+    case 'bolt': { const x0 = 80 + rnd() * 480, pts = [[x0, -5]]; let x = x0, y = -5; while (y < H * (.6 + rnd() * .4)) { x += (rnd() - .5) * 40; y += 12 + rnd() * 18; pts.push([x, y]); }
+      const br = pts.slice(2, 5).map(p => { const q = [p]; let bx = p[0], by = p[1]; for (let k = 0; k < 4; k++) { bx += (rnd() - .3) * 30; by += 10 + rnd() * 12; q.push([bx, by]); } return q; });
+      setTimeout(() => thunder(1.15), 250); bolt = 0;
+      return P({ d: 1.1 }, function (s) { const a = s.t < .12 ? 1 : s.t < .2 ? .15 : s.t < .35 ? .8 : Math.max(0, 1 - (s.t - .35) / .7); if (a <= 0) return;
+        for (const line of [pts, ...br]) for (let k = 1; k < line.length; k++) glowLine(line[k - 1][0], line[k - 1][1], line[k][0], line[k][1], .62, line === pts ? 1.6 : .8, a); }); }
+    case 'crystal': { let x = -20, y = 40 + rnd() * 260; const sz = 12 + rnd() * 10;
+      return P({ d: 18 }, function (s, dt) { x += 45 * dt; y += Math.sin(s.t * 1.4) * .8 + 8 * dt; g.save(); g.translate(x, y); g.rotate(s.t * .5); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.2; g.beginPath();   // one big crystal drifting past the glass
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, c = Math.cos(a), si = Math.sin(a); g.moveTo(0, 0); g.lineTo(c * sz, si * sz);
+          for (const f of [.45, .7]) { const px = c * sz * f, py = si * sz * f, l = sz * .22; g.moveTo(px, py); g.lineTo(px + Math.cos(a + .7) * l, py + Math.sin(a + .7) * l); g.moveTo(px, py); g.lineTo(px + Math.cos(a - .7) * l, py + Math.sin(a - .7) * l); } }
+        g.stroke(); g.restore(); }); }
+    case 'gust': { gust = 1; if (beds && beds.blizzard) beds.blizzard.boost = 9; return P({ d: 1 }, () => {}); }
+    case 'beams': { const x0 = rnd() * W * .6; return P({ d: 30 }, function (s) { const a = Math.min(1, s.t / 8, (30 - s.t) / 8) * .16;     // sun breaking through the mist
+      for (let k = 0; k < 5; k++) { const x = x0 + k * 46 + Math.sin(s.t * .2 + k) * 8, gr = g.createLinearGradient(x, 0, x + 140, H); gr.addColorStop(0, `rgba(255,248,225,${a})`); gr.addColorStop(1, 'rgba(255,248,225,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 18 + k * 4, 0); g.lineTo(x + 170, H); g.lineTo(x + 120, H); g.fill(); } }); }
+    case 'owl': { const o = across(26); return P({ d: 30 }, function (s) { const x = o.x + o.vx * s.t, y = o.y + o.vy * s.t, a = Math.atan2(o.vy, o.vx), w = Math.sin(s.t * 4) * .5;   // slow silent wingbeats
+      g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(10,10,14,.92)'; g.beginPath(); g.ellipse(0, 0, 6, 4, 0, 0, TAU); g.fill();
+      for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(-3, 0); g.quadraticCurveTo(-2, sd * 9, -6 + w * 4, sd * 17); g.quadraticCurveTo(4, sd * 10, 4, 0); g.fill(); } g.restore(); }); }
+    case 'meteor': case 'shower': { const many = k === 'shower', ms = []; let next = 0;
+      return P({ d: many ? 14 : 3 }, function (s, dt) { next -= dt; if (next < 0 && (many || !ms.length)) { next = .6 + rnd() * 1.6; const a = .5 + rnd() * .5; ms.push({ x: 40 + rnd() * 500, y: rnd() * 140, a, l: 0, sp: 280 + rnd() * 200 }); }
+        for (const m of ms) { m.l += dt; const al = 1 - m.l / 1.1; if (al <= 0) continue; const px = m.x + Math.cos(m.a) * m.l * m.sp, py = m.y + Math.sin(m.a) * m.l * m.sp;
+          glowLine(px - Math.cos(m.a) * 70, py - Math.sin(m.a) * 70, px, py, .12, 1.3, al); } }); }
+    case 'satellite': case 'iss': { const iss = k === 'iss', o = across(iss ? 24 : 9);   // a steady moving point of light; the Space Station is bright
+      return P({ d: iss ? 34 : 85 }, function (s) { const x = o.x + o.vx * s.t, y = o.y + o.vy * s.t, b = iss ? 1 : .55 + .2 * Math.sin(s.t * 2);
+        g.fillStyle = `rgba(255,252,240,${b})`; g.beginPath(); g.arc(x, y, iss ? 1.8 : 1, 0, TAU); g.fill();
+        if (iss) { const gr = g.createRadialGradient(x, y, 0, x, y, 7); gr.addColorStop(0, 'rgba(255,250,230,.5)'); gr.addColorStop(1, 'rgba(255,250,230,0)'); g.fillStyle = gr; g.fillRect(x - 7, y - 7, 14, 14); } }); }
+    case 'lanterns': { const ls = Array.from({ length: 4 + (rnd() * 6 | 0) }, (_, i) => ({ x: 100 + rnd() * 440, y: H + 10 + i * 30 + rnd() * 30, v: 6 + rnd() * 5, ph: rnd() * TAU }));
+      return P({ d: 80 }, function (s, dt) { for (const l of ls) { l.y -= l.v * dt; l.x += Math.sin(s.t * .3 + l.ph) * .15; const r = 2.2 + Math.max(0, (l.y - 0) / H) * 1.6, f = .75 + .25 * Math.sin(s.t * 7 + l.ph);   // sky lanterns rising
+        const gr = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, r * 5); gr.addColorStop(0, `rgba(255,190,90,${.55 * f})`); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.fillRect(l.x - r * 5, l.y - r * 5, r * 10, r * 10);
+        g.fillStyle = `rgba(255,225,160,${f})`; g.beginPath(); g.arc(l.x, l.y, r, 0, TAU); g.fill(); } }); }
+  }
+  return P({ d: 1 }, () => {});
+}
+let dt0 = .05;
+function drawSurprises(dt, set) {
+  dt0 = dt; nextSur -= dt;
+  if (nextSur < 0 && set && surLevel < 3) { nextSur = SUR_LEVELS[surLevel][1] + rnd() * SUR_LEVELS[surLevel][2]; let k = pick(set); if (k === lastSur) k = pick(set); lastSur = k; const m = makeSurprise(k); m.w = scenes[cur].sky; sur.push(m); }
+  const w = scenes[cur].sky;
+  for (let i = sur.length - 1; i >= 0; i--) { const s = sur[i]; s.t += dt; if (s.t > s.d || (s.w && s.w !== w)) { sur.splice(i, 1); continue; } s.draw(s, dt); }
+}
+let auroraScene = null;
+function skyScene(name, label, opts) {
+  return Object.assign({ name: label, hue: .58, sky: name, len: 600, draw(t, dt) {
+    if (skyMissing) {                              // nothing pushed: a drawn stand-in for the same weather
+      if (opts.dark) { if (name === 'aurora' && auroraScene) auroraScene.draw(t); else { g.globalCompositeOperation = 'source-over'; fade(1); g.globalCompositeOperation = 'lighter'; nebula(t, .5); drawStars(t, .1); } g.globalCompositeOperation = 'source-over'; }
+      else madeScene.paint(t, dt, !opts.grey);
+      if (opts.grey) { g.fillStyle = name === 'fog' ? 'rgba(215,220,226,.75)' : 'rgba(120,128,140,.55)'; g.fillRect(0, 0, W, H); }
+    } else { g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); }
+    if (opts.birds) drawBirds(t, dt, opts.birds, opts.flock); if (opts.planes) drawPlanes(t, dt, opts.planes);
+    if (opts.fog) drawFog(dt); if (opts.snow) drawSnow(t, dt, opts.snow > 1);
+    drawSurprises(dt, SUR_SETS[name]);
+    if (opts.glass) drawGlass(dt, opts.glass); if (opts.lightning) drawLightning(dt);
+    skyFrame(); if (opts.snow) drawLedge();
+  } }, opts.scene || {});
+}
+// -- generated sky (works with nothing pushed): two layers of procedural clouds, built a few rows per frame
+const hashP = (x, y, s, p) => hash2(((x % p) + p) % p, ((y % p) + p) % p, s);
+function vnoiseP(x, y, s, p) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hashP(xi, yi, s, p), b = hashP(xi + 1, yi, s, p), c = hashP(xi, yi + 1, s, p), d = hashP(xi + 1, yi + 1, s, p); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbmP(x, y, s, p) { let a = .5, f = 1, t = 0; for (let i = 0; i < 5; i++) { t += a * vnoiseP(x * f, y * f, s + i, p * f); a *= .5; f *= 2; } return t / .96875; }
+function CloudLayer(w, h, p, seed, cover) { this.w = w; this.h = h; this.p = p; this.seed = seed; this.cover = cover; this.y = 0;
+  this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.c = this.cv.getContext('2d'); this.img = this.c.createImageData(w, h); }
+CloudLayer.prototype.build = function (rows) {          // tileable in x and y: noise lattice wraps at period p
+  const d = this.img.data, sx = this.p / this.w, sy = this.p / this.h;   // one full noise period each way, so the tile wraps without a seam
+  for (let n = 0; n < rows && this.y < this.h; n++, this.y++) { const y = this.y;
+    for (let x = 0; x < this.w; x++) { const v = fbmP(x * sx, y * sy, this.seed, this.p), l = fbmP(x * sx - .18, y * sy - .18, this.seed, this.p);   // toward the sun
+      const a = cl01((v - this.cover) / .15), lit = cl01(.5 + (v - l) * 6 + (v - this.cover) * .9), o = (y * this.w + x) * 4;   // puffy edge, grey underside
+      d[o] = 118 + 137 * lit; d[o + 1] = 128 + 127 * lit; d[o + 2] = 146 + 109 * lit; d[o + 3] = 255 * Math.min(1, a * a * (3 - 2 * a) * 1.15); } }
+  if (this.y >= this.h) this.c.putImageData(this.img, 0, 0); return this.y >= this.h; };
+let farL = null, nearL = null, made = 0;
+function tile(L, ox, oy, dw, dh, a) { g.globalAlpha = a; let x = -(((ox % dw) + dw) % dw), y = -(((oy % dh) + dh) % dh);
+  for (let yy = y; yy < H; yy += dh) for (let xx = x; xx < W; xx += dw) g.drawImage(L.cv, xx, yy, dw, dh); g.globalAlpha = 1; }
+const madeScene = { name: 'Sky window · generated', hue: .58, sky: 'made', len: 600, draw(t, dt) { this.paint(t, dt, true); drawSurprises(dt, SUR_SETS.made); skyFrame(); },
+  paint(t, dt, life) {
+  if (!farL) { farL = new CloudLayer(192, 96, 4, 21, .5); nearL = new CloudLayer(400, 200, 4, 47, .52); }
+  const ready = farL.build(6) && nearL.build(6); made = Math.min(1, made + (ready ? dt / 3 : 0));
+  g.globalCompositeOperation = 'source-over';
+  const sky = g.createLinearGradient(0, 0, W, H); sky.addColorStop(0, '#4f8fd6'); sky.addColorStop(.6, '#2c6cc0'); sky.addColorStop(1, '#1d56a8'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const sun = g.createRadialGradient(110, 70, 0, 110, 70, 260); sun.addColorStop(0, 'rgba(255,250,235,.55)'); sun.addColorStop(.2, 'rgba(255,245,225,.18)'); sun.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sun; g.fillRect(0, 0, W, H);
+  if (made > 0) { tile(farL, t * 3, t * 1.2, 760, 380, .75 * made); }
+  if (life) { drawBirds(t, dt, 22, true); drawPlanes(t, dt, 70); }
+  if (made > 0) { tile(nearL, t * 7.5, t * 2.6, 1060, 530, .97 * made); }
+} };
+// -- live sky cams: real 24/7 YouTube streams, played muted by the app behind the page; the page adds only the window frame.
+// Spread over time zones so some are in daylight at any hour. Stream ids change when an owner restarts a stream:
+// a cam that fails is skipped, so a dead id just drops out; refresh the list from YouTube's live search when that happens.
+// Checked 15 Dec 2026: every one live and allowed to play inside other apps, picked for the view. lat/lon place the sun.
+// stars: a night-sky camera (best in the dark). Others are beaches, mountains and skylines that face sunrise or sunset.
+const LIVE_CAMS = [
+  { id: '1E9GeddwfgY', n: 'Budle Bay, Northumberland · meteor and aurora cam', lat: 55.6, lon: -1.75, stars: 1 },
+  { id: 'Q3UhCgsWDw8', n: 'Maunakea, Hawaii · west view', lat: 19.82, lon: -155.47, stars: 1 },
+  { id: 'OVcVOJYXUsc', n: 'Maunakea, Hawaii · east view', lat: 19.82, lon: -155.47, stars: 1 },
+  { id: 'lzHbycN2CmY', n: 'Mount Katahdin, Maine · stars and aurora', lat: 45.9, lon: -68.92, stars: 1 },
+  { id: 'BVKRAzTSnB0', n: 'Atacama desert, Chile · ALMA', lat: -23.02, lon: -67.75 },
+  { id: 'gfJ4wIhnULQ', n: 'Nelson, New Zealand', lat: -41.27, lon: 173.28 },
+  { id: '0sDHizU295A', n: 'Citrus County, Florida', lat: 28.85, lon: -82.5 },
+  { id: '1yGtTaJ33jY', n: 'Bokeelia, Florida · beach sunrise and sunset', lat: 26.7, lon: -82.16 },
+  { id: '_-D6YQjAtAM', n: 'Star Island, New Hampshire · sunset over the sea', lat: 42.98, lon: -70.61 },
+  { id: 'EyBALr3Z2iw', n: 'Napili Bay, Maui', lat: 20.99, lon: -156.67 },
+  { id: 'YXji6UQ0bwY', n: 'Kaanapali Beach, Maui', lat: 20.92, lon: -156.69 },
+  { id: 'cvP_F-c2Upw', n: 'Oceanside, California · Pacific sunset', lat: 33.2, lon: -117.38 },
+  { id: '5OQkDgsIhHk', n: 'Los Angeles · skyline from the 57th floor', lat: 34.05, lon: -118.25 },
+  { id: '75K1IfdF2MM', n: 'Pikes Peak, Colorado', lat: 38.84, lon: -104.82 },
+  { id: 'CcnlJI_UXyM', n: 'Arillas, Corfu · sunset over the sea', lat: 39.75, lon: 19.65 },
+  { id: '4Zu64CmAjMo', n: "Lion's Head, Cape Town", lat: -33.92, lon: 18.38 },
+  { id: 'ydYDqZQpim8', n: 'Namib desert waterhole, Namibia', lat: -24.7, lon: 15.3 },
+  { id: 'Y1qp-EVF_oU', n: 'Dolomites, Italy · mountain panorama', lat: 46.5, lon: 11.9 },
+  { id: 'qpI4A3nlfhQ', n: 'Everest, Lhotse and Ama Dablam, Nepal', lat: 27.99, lon: 86.93 },
+  { id: '1cnReFAU04k', n: 'Mount Fuji from Lake Kawaguchi', lat: 35.51, lon: 138.76 },
+  { id: '0IgjqQzibqE', n: 'Venice Beach, California · sunset', lat: 33.99, lon: -118.47 },
+  { id: 'tBEIYdw1HeM', n: 'Manhattan Beach, California', lat: 33.88, lon: -118.41 },
+  { id: 'BSWhGNXxT9A', n: 'San Francisco Bay · Golden Gate', lat: 37.8, lon: -122.4 },
+  { id: 'WIUg8wzhq1g', n: 'Waikiki, Hawaii · south shore', lat: 21.27, lon: -157.82 },
+  { id: 'YN_hKunSIg0', n: 'Waikiki Beach, Hawaii', lat: 21.27, lon: -157.82 },
+  { id: '_ZXMjk5K0_s', n: 'Eagle Beach, Aruba', lat: 12.56, lon: -70.05 },
+  { id: 'loHbMM9JfCs', n: 'Mambo Beach, Curaçao', lat: 12.1, lon: -68.9 },
+  { id: '_Gi8UC_HPKM', n: 'Nazaré, Portugal · big waves', lat: 39.6, lon: -9.07 },
+  { id: 'oc6Ti45biKM', n: 'Gran Canaria · sea and sunset', lat: 27.9, lon: -15.6 },
+  { id: 'LNm0YuNRDqA', n: 'Paguera, Mallorca', lat: 39.53, lon: 2.45 },
+  { id: 'dmDXTcHZSf8', n: 'Camp de Mar, Mallorca', lat: 39.54, lon: 2.42 },
+  { id: 'ovYQ26GqWRQ', n: 'Sant Elm, Mallorca · sunset over the sea', lat: 39.58, lon: 2.35 },
+  { id: 'uz7EnXT_MLw', n: 'Mamaia, Black Sea · sunrise', lat: 44.25, lon: 28.62 },
+  { id: '3N3ZwIB_X4Y', n: 'Lamai, Koh Samui · sunrise', lat: 9.47, lon: 100.05 },
+  { id: '_k-5U7IeK8g', n: 'Tokyo Bay', lat: 35.6, lon: 139.8 },
+];
+let liveI = 0, liveOn = false, livePlaying = false, liveFails = 0; const liveSeen = [];
+// height of the sun above the horizon there, in degrees (good to a degree or two: enough to find golden hour)
+function sunAlt(c, ms) { const d = new Date(ms || Date.now()), n = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, dec = -23.44 * Math.cos(TAU * (n + 10) / 365) * Math.PI / 180,
+  sol = d.getUTCHours() + d.getUTCMinutes() / 60 + c.lon / 15, h = (sol - 12) * 15 * Math.PI / 180, la = c.lat * Math.PI / 180;
+  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(h)) * 180 / Math.PI; }
+const liveKind = c => { const a = sunAlt(c); return a > -5 && a < 9 ? 'golden' : a >= 9 ? 'day' : 'night'; };
+// the best camera now: sunrise or sunset somewhere first, else daylight, else a star camera; never one shown lately
+function liveBest() { const fresh = LIVE_CAMS.map((c, i) => i).filter(i => !liveSeen.includes(i)), pool = fresh.length ? fresh : LIVE_CAMS.map((c, i) => i);
+  for (const want of ['golden', 'day']) { const m = pool.filter(i => liveKind(LIVE_CAMS[i]) === want && !(want === 'day' && LIVE_CAMS[i].stars)); if (m.length) return pick(m); }
+  const st = pool.filter(i => LIVE_CAMS[i].stars); return pick(st.length ? st : pool); }
+liveI = liveBest();
+const liveClock = c => { const a = sunAlt(c), rising = sunAlt(c, Date.now() + 6e5) > a;
+  return 'live · ' + (a > -5 && a < 9 ? (rising ? 'sunrise there now' : 'sunset there now') : a >= 9 ? 'daytime there' : 'night there'); };
+function liveStart() { const c = LIVE_CAMS[liveI], b = window.Calm; livePlaying = false; liveOn = true; loading('Connecting to the live camera', c.n);
+  if (b && b.liveStart) b.liveStart(c.id);
+  else { const el = document.getElementById('live'); el.innerHTML = `<iframe src="https://www.youtube.com/embed/${c.id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>`; el.style.display = 'block'; el.firstChild.addEventListener('load', () => setTimeout(loaded, 2500), { once: true }); } }
+function liveStop() { if (!liveOn) return; liveOn = false; loaded(); const b = window.Calm; if (b && b.liveStop) b.liveStop(); const el = document.getElementById('live'); el.innerHTML = ''; el.style.display = 'none'; }
+function liveNext(d, byHand) { if (d) { liveSeen.push(liveI); if (liveSeen.length > 8) liveSeen.shift(); liveI = liveBest(); }
+  if (scenes[cur].sky === 'live') liveStart(); else if (byHand) go(scenes.findIndex(x => x.sky === 'live') - cur); }
+window.liveState = st => { if (!liveOn) return;
+  if (st === 'playing') { loaded(); if (!livePlaying) { const c = LIVE_CAMS[liveI]; say(c.n, liveClock(c), 7000); } livePlaying = true; liveFails = 0; return; }
+  if (livePlaying && st === 'timeout') return;
+  if (++liveFails >= LIVE_CAMS.length) { liveFails = 0; liveStop(); say('Live cameras not reachable', 'check Wi-Fi · moving on', 5000); setTimeout(() => { if (scenes[cur].sky === 'live') go(1); }, 4000); return; }
+  liveNext(1); };
+const liveScene = { name: 'Sky window · live camera', hue: .58, sky: 'live', len: 900, draw(t, dt) {
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+  if (sceneT > 600 && sceneT - dt <= 600) liveNext(1);        // a different camera after 10 minutes
+  skyFrame();
+} };
+const SKY = [skyScene('clear', 'Sky window · clear day', { birds: 16, flock: true, planes: 55 }), skyScene('cloudy', 'Sky window · clouds', { birds: 30, grey: true }),
+  skyScene('rain', 'Sky window · rain', { glass: 7, grey: true }), skyScene('storm', 'Sky window · thunderstorm', { glass: 11, lightning: true, grey: true }),
+  skyScene('snow', 'Sky window · snowfall', { snow: 1, grey: true }), skyScene('fog', 'Sky window · in the clouds', { fog: true, glass: 1.5, grey: true }),
+  skyScene('night', 'Sky window · starry night', { dark: true, scene: { pad: true } }), skyScene('aurora', 'Sky window · northern lights', { dark: true, scene: { pad: true } }), liveScene, madeScene];
+auroraScene = scenes.find(x => x.name === 'Aurora');
+scenes.unshift(...SKY);                     // the sky window opens the show
+
+// ---- sound: slow sine pad + gentle noise (starts on first key press, browsers require that)
+let ac = null, master = null, soundOn = true, vol = .5;
+function startAudio() {
+  if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = .14 * vol; master.connect(ac.destination);
+  const delay = ac.createDelay(2); delay.delayTime.value = .7; const fb = ac.createGain(); fb.gain.value = .45;
+  delay.connect(fb); fb.connect(delay); delay.connect(master);
+  [98, 146.83, 196, 293.66, 392].forEach((f, i) => {
+    const o = ac.createOscillator(), gn = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+    o.frequency.value = f; o.type = 'sine'; gn.gain.value = .22 / (i + 1);
+    l.frequency.value = .05 + i * .02; lg.gain.value = gn.gain.value * .8; l.connect(lg); lg.connect(gn.gain);
+    o.connect(gn); gn.connect(master); gn.connect(delay); o.start(); l.start();
+  });
+}
+const applyVol = () => { if (master) master.gain.setTargetAtTime(soundOn && (!scenes[cur].sky || scenes[cur].pad) ? .14 * vol : 0, ac.currentTime, 1.5); };   // the pad rests while the sky plays real sounds
+
+// ---- state / controls
+const veilEl = document.getElementById('veil'); let lastVeil = 0;
+let cur = 0, auto = true, sceneT = 0, last = 0, dark = 0, timerMin = 0, timerEnd = 0, hudTimer = 0, began = false;
+const timers = [0, 15, 30, 60];
+function say(main, sub = '', ms = 2600) { hud.textContent = main; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; hud.appendChild(sm); } hud.classList.add('on'); clearTimeout(hudTimer); hudTimer = setTimeout(() => hud.classList.remove('on'), ms); }
+let okTimer = 0;
+function toggleSound() { soundOn = !soundOn; applyVol(); document.getElementById('mute').style.opacity = soundOn ? 0 : .55; say(soundOn ? 'Sound on' : 'Sound off'); }
+function toggleHold() { auto = !auto; say(auto ? 'Auto change on' : 'Scene held'); }
+window.resyncScene = () => { if (began) { vidUrl = ''; syncPhoto(); } };   // the app stopped the native player while away   // called by the app when it returns to the foreground
+function syncPhoto() { const sc = scenes[cur], isLive = sc.sky === 'live', skyUrlNow = sc.sky && sc.sky !== 'made' && !isLive ? skyUrl(sc.sky) : '', on = !!(sc.photo || sc.video || skyUrlNow);
+  skyMissing = !!(sc.sky && sc.sky !== 'made' && !isLive && !skyUrlNow);
+  if (isLive) { videoOn(''); skyMissing = false; document.getElementById('photo').style.opacity = 0; cv.style.visibility = 'visible';
+    document.getElementById('ph0').style.visibility = document.getElementById('ph1').style.visibility = 'hidden';
+    document.documentElement.classList.add('vidmode'); document.documentElement.classList.add('overlay'); if (!liveOn) liveStart(); return; }
+  liveStop();
+  document.getElementById('photo').style.opacity = on ? 1 : 0; cv.style.visibility = sc.photo || sc.video ? 'hidden' : 'visible';
+  document.documentElement.classList.toggle('overlay', !!skyUrlNow);
+  document.getElementById('ph0').style.visibility = document.getElementById('ph1').style.visibility = sc.photo ? 'visible' : 'hidden'; if (sc.photo) phT = 99;
+  videoOn(sc.video ? VIDEO_URL : skyUrlNow); if (skyMissing) skyFail(); }
+let sceneLen = 0, skyShuffle = true; try { skyShuffle = localStorage.getItem('skyShuffle') !== '0'; } catch (e) {}
+function autoNext() {                            // sky: jump to a random other weather; everything else in order
+  if (scenes[cur].sky && skyShuffle) { const c = scenes.map((x, i) => x.sky && x.sky !== 'made' && i !== cur ? i : -1).filter(i => i >= 0); go(pick(c) - cur); } else go(1); }
+let skyOnly = false; try { skyOnly = localStorage.getItem('skyOnly') === '1'; } catch (e) {}
+function go(d) { cur = (cur + d + scenes.length) % scenes.length;
+  if (skyOnly && d) { const st = d > 0 ? 1 : -1; for (let k = 0; k < scenes.length && !scenes[cur].sky; k++) cur = (cur + st + scenes.length) % scenes.length; }   // stay inside the sky window
+  sceneT = 0; sceneLen = (scenes[cur].len || 75) * (scenes[cur].sky ? .55 + rnd() * .9 : 1); nextSur = 15 + rnd() * 25; sur.length = 0; snowCover = 0; snowLedge = 0; syncPhoto(); applyVol(); say(scenes[cur].name, `${cur + 1} / ${scenes.length}${auto ? ' · auto' : ' · held'}`); }
+function begin() { if (began) return; began = true; document.getElementById('start').classList.add('gone'); startAudio(); applyVol();
+  { const m = /cam=(\d+)/.exec(location.hash); if (m) { liveI = +m[1] % LIVE_CAMS.length; setTimeout(() => go(scenes.findIndex(x => x.sky === 'live') - cur), 300); } }   // testing hook, see MainActivity
+  const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); syncPhoto(); dailyNasa(); say(scenes[cur].name, '◀ ▶ change · ▲ ▼ menu · OK sound', 7000); }
+const bridge = window.Calm || null;                 // provided by the Android app; absent in a plain browser
+window.toast = (m, sub) => say(m, sub || '', 5000);
+function connectSpeaker() { if (bridge) { say('Speaker', 'connecting…', 4000); bridge.connectSpeaker(); } else say('Speaker', 'only in the installed app'); }
+let menuOpen = false, menuI = 0, menuT = 0;
+const MENU = [
+  { t: 'Window frame', r: () => frameOn ? 'on' : 'off', f: () => { frameOn = !frameOn; try { localStorage.setItem('skyFrame', frameOn ? '1' : '0'); } catch (e) {} closeMenu(); say('Window frame', frameOn ? 'on' : 'off · open sky'); } },   // first, so down + OK flips it
+  { t: 'New NASA photos now', r: () => live.length + ' live', f: () => { say('NASA', 'fetching new photos…', 6000); fetchNasa('more').then(n => { cur = scenes.findIndex(x => x.photo); sceneT = 0; syncPhoto(); say('NASA', n + ' new photos added', 4000); }).catch(() => say('NASA not reachable', 'check Wi-Fi, or try again in an hour', 5000)); closeMenu(); } },
+  { t: 'Connect speaker', r: () => 'paired Bluetooth speaker', f: () => { closeMenu(); connectSpeaker(); } },
+  { t: 'Go to sky window', r: () => 'all weathers', f: () => { closeMenu(); go(-cur); } },
+  { t: 'Projector points at', r: () => ceil ? 'ceiling · glass roof overhead' : 'wall · window', f: () => { ceil = !ceil; beads.length = 0; snowCover = 0; try { localStorage.setItem('skyMount', ceil ? 'ceiling' : 'wall'); } catch (e) {} } },
+  { t: 'Window style', r: () => STYLES[frameStyle], f: () => { frameStyle = (frameStyle + 1) % STYLES.length; frameOn = true; try { localStorage.setItem('skyStyle', frameStyle); localStorage.setItem('skyFrame', '1'); } catch (e) {} } },
+  { t: 'Show', r: () => skyOnly ? 'sky window only' : 'all scenes', f: () => { skyOnly = !skyOnly; try { localStorage.setItem('skyOnly', skyOnly ? '1' : '0'); } catch (e) {} if (skyOnly && !scenes[cur].sky) { closeMenu(); go(-cur); } } },
+  { t: 'Live sky camera', r: () => LIVE_CAMS[liveI].n, f: () => { closeMenu(); liveNext(scenes[cur].sky === 'live' ? 1 : 0, true); } },
+  { t: 'Surprises', r: () => SUR_LEVELS[surLevel][0], f: () => { surLevel = (surLevel + 1) % SUR_LEVELS.length; nextSur = Math.min(nextSur, 8); if (surLevel === 3) sur.length = 0; try { localStorage.setItem('skySur', surLevel); } catch (e) {} } },
+  { t: 'Weather order', r: () => skyShuffle ? 'random' : 'in order', f: () => { skyShuffle = !skyShuffle; try { localStorage.setItem('skyShuffle', skyShuffle ? '1' : '0'); } catch (e) {} } },
+  { t: 'More sky cams on YouTube', r: () => 'opens YouTube live', f: () => { closeMenu(); if (bridge) bridge.openYouTube('live sky cam 24/7 clouds'); else say('YouTube', 'only in the installed app'); } },
+  { t: 'Live from the Space Station', r: () => 'opens YouTube live', f: () => { closeMenu(); if (bridge) bridge.openYouTube('ISS live earth view'); else say('YouTube', 'only in the installed app'); } },
+  { t: 'YouTube space videos', r: () => 'opens YouTube', f: () => { closeMenu(); if (bridge) bridge.openYouTube('4K space ambient no talking'); else say('YouTube', 'only in the installed app'); } },
+  { t: 'Sound', r: () => soundOn ? 'on' : 'off', f: () => toggleSound() },
+  { t: 'Sleep timer', r: () => timerMin ? timerMin + ' min' : 'off', f: () => onKey({ key: 't' }) },
+  { t: 'Hold this scene', r: () => auto ? 'off' : 'on', f: () => toggleHold() },
+  { t: 'Dimmer', r: () => Math.round(dark * 100) + '%', f: () => onKey({ key: 'b' }) },
+  { t: 'Bluetooth settings', r: () => '', f: () => { closeMenu(); if (bridge) bridge.btSettings(); } },
+];
+const item = t => MENU.find(x => x.t === t);
+const TABS = [
+  ['Sky', ['Window frame', 'Projector points at', 'Window style', 'Show', 'Surprises', 'Weather order', 'Go to sky window']],
+  ['Live', ['Live sky camera', 'New NASA photos now', 'More sky cams on YouTube', 'Live from the Space Station', 'YouTube space videos']],
+  ['Sound', ['Sound', 'Connect speaker', 'Bluetooth settings']],
+  ['Screen', ['Sleep timer', 'Hold this scene', 'Dimmer']],
+].map(([n, ts]) => ({ n, items: ts.map(item) }));
+function drawMenu() { const m = document.getElementById('menu'); m.style.display = menuOpen ? 'block' : 'none';
+  if (!menuOpen) return; const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), tab = TABS[menuT];
+  m.innerHTML = '<div class="tabs">' + TABS.map((x, i) => `<div class="tab${i === menuT ? ' on' : ''}">${x.n}</div>`).join('') + '</div>'
+    + tab.items.map((x, i) => `<div class="row${i === menuI ? ' sel' : ''}"><span>${esc(x.t)}</span><small>${esc(x.r())}</small></div>`).join('')
+    + '<div class="hint">◀ ▶ tabs · ▲ ▼ choose · OK select · BACK close</div>'; }
+function closeMenu() { menuOpen = false; drawMenu(); }
+window.backPressed = () => { if (menuOpen) { closeMenu(); return true; } return false; };
+function onKey(e) {
+  if (!began) { begin(); return; }
+  if (e.key === 'Menu' || e.key === 'ContextMenu' || (!menuOpen && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) { menuOpen = !menuOpen; if (menuOpen && scenes[cur].sky) { menuT = 0; menuI = 0; } drawMenu(); return; }   // the projector's own MENU key is taken by the system, so up/down opens the menu
+  if (e.key === 'Speaker') { connectSpeaker(); return; }
+  if (menuOpen) { const n = TABS[menuT].items.length;
+    if (e.key === 'ArrowDown') menuI = (menuI + 1) % n; else if (e.key === 'ArrowUp') menuI = (menuI + n - 1) % n;
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { menuT = (menuT + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length; menuI = 0; }
+    else if (e.key === 'Enter') TABS[menuT].items[menuI].f(); else if (e.key === 'Escape') menuOpen = false; drawMenu(); return; } if (ac && ac.state === 'suspended') ac.resume();
+  switch (e.key) {
+    case 'ArrowRight': go(1); break; case 'ArrowLeft': go(-1); break;
+    case 'ArrowUp': vol = Math.min(1, vol + .1); applyVol(); say('Volume', Math.round(vol * 100) + '%'); break;
+    case 'ArrowDown': vol = Math.max(0, vol - .1); applyVol(); say('Volume', Math.round(vol * 100) + '%'); break;
+    case 'Enter': case ' ':                       // one press = sound on/off, two quick presses = hold this scene
+      if (okTimer) { clearTimeout(okTimer); okTimer = 0; toggleHold(); } else okTimer = setTimeout(() => { okTimer = 0; toggleSound(); }, 380); break;
+    case 'm': case 'M': toggleSound(); break;
+    case 'h': case 'H': toggleHold(); break;
+    case 'f': case 'F': MENU[0].f(); break;
+    case 'b': case 'B': dark = (dark + .25) % 1; say('Dimmer', Math.round(dark * 100) + '%'); break;
+    case 't': case 'T': { const i = (timers.indexOf(timerMin) + 1) % timers.length; timerMin = timers[i]; timerEnd = timerMin ? performance.now() + timerMin * 60000 : 0;
+      say('Sleep timer', timerMin ? timerMin + ' minutes' : 'off'); break; }
+  }
+}
+addEventListener('keydown', onKey);
+window.remoteKey = k => onKey({ key: k });   // the Android app forwards remote buttons here
+cv.addEventListener('click', e => { if (!began) { begin(); return; } go(e.clientX > innerWidth / 2 ? 1 : -1); });
+document.getElementById('start').addEventListener('click', begin);
+
+// ---- main loop (capped ~30 fps: plenty for slow visuals and kind to a 1 GB projector)
+function frame(now) {
+  requestAnimationFrame(frame);
+  const still = began && (scenes[cur].photo || scenes[cur].video);     // nothing to draw: photo or video layer is showing
+  if (now - last < (still ? 1000 : 49)) return; const dt = Math.min(still ? 1.2 : .1, (now - last) / 1000); last = now;
+  if (!began) { g.globalCompositeOperation = 'source-over'; fade(1); return; }
+  skySound(dt);
+  sceneT += dt; if (auto && sceneT > (sceneLen || scenes[cur].len || 75)) autoNext();
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  scenes[cur].draw(performance.now() / 1000, dt);
+  g.globalCompositeOperation = 'source-over';
+  let veil = dark * .6;
+  if (sceneT < 1.5 && !still) veil = Math.max(veil, 1 - sceneT / 1.5);                  // fade in on scene change
+  if (timerEnd) { const left = (timerEnd - now) / 1000; if (left < 60) veil = Math.max(veil, 1 - Math.max(0, left) / 60); if (left <= 0) { timerEnd = 0; timerMin = 0; if (master) master.gain.setTargetAtTime(0, ac.currentTime, 2); soundOn = false; } }
+  if (Math.abs(veil - lastVeil) > .01) { lastVeil = veil; veilEl.style.opacity = veil; }
+}
+requestAnimationFrame(frame);
+if (location.protocol === 'file:') setTimeout(begin, 4000);   // installed app: start by itself, no button needed
+</script>
+</body>
+</html>

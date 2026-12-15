@@ -1,0 +1,67 @@
+name: Release APK
+
+# Push a tag like v2.1 to build the APK and publish a GitHub release with it.
+# Needs the repository secret CALMROOM_KEYSTORE_B64 (base64 of android/calmroom.keystore),
+# so every release is signed with the same key and installs over the previous one.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android build tools
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" > /dev/null
+          sudo apt-get install -y -qq ffmpeg bc zip > /dev/null
+
+      - name: Sound effects (downloaded from Mixkit, not stored in git)
+        run: sky/build_sounds.sh
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.CALMROOM_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Add the CALMROOM_KEYSTORE_B64 secret first"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > android/calmroom.keystore
+
+      - name: Build APK
+        run: CALM_JDK="$JAVA_HOME" CALM_SDK="$ANDROID_SDK_ROOT" android/build.sh
+
+      - name: Check version matches tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(grep -o 'versionName="[^"]*"' android/AndroidManifest.xml | cut -d'"' -f2)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME but versionName is $v"; exit 1; }
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" android/calm-room.apk \
+            --title "Calm Room ${GITHUB_REF_NAME#v}" --generate-notes \
+            || gh release upload "$GITHUB_REF_NAME" android/calm-room.apk --clobber
+
+      - name: Keep the APK as a build artifact
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: calm-room-apk
+          path: android/calm-room.apk
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f android/calmroom.keystore

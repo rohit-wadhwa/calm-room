@@ -1,0 +1,103 @@
+# Calm Room
+
+[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
+![Platform: Android TV / projector](https://img.shields.io/badge/platform-Android%20TV%20%C2%B7%20projector-3ddc84)
+![No Gradle](https://img.shields.io/badge/build-no%20Gradle-informational)
+
+A calm ambient app for an Android projector or TV: a sky window (real weather footage, live sky cameras, a glass roof when the projector points at the ceiling) plus space scenes from real NASA photos. One `index.html` running in a small WebView wrapper. Works offline; live parts need Wi-Fi.
+
+Built for a Beem 440 projector (Android 11, WebView Chrome 83) driven by its IR remote.
+
+## See it
+
+![Calm Room running on a projector: scene changes and the menu](docs/demo.gif)
+
+![Calm Room menu on the projector](docs/menu.jpg)
+
+![Eight weathers: clouds, clear, thunderstorm, rain, snow, fog, starry night, northern lights](docs/weathers.jpg)
+
+| | |
+|---|---|
+| ![Clouds](docs/clouds.jpg) | ![Rain](docs/rain.jpg) |
+| ![Snow](docs/snow.jpg) | ![Northern lights](docs/aurora.jpg) |
+| ![Thunderstorm](docs/thunderstorm.jpg) | ![Loading screen](docs/loading.jpg) |
+
+The full 40-second demo video (`calm-room-demo.mp4`) is attached to the [latest release](https://github.com/rohit-wadhwa/calm-room/releases/latest).
+
+## Install
+
+Download `calm-room.apk` from [Releases](https://github.com/rohit-wadhwa/calm-room/releases) and sideload it on an Android TV or projector (Android 7+), for example with `adb install calm-room.apk`. The sky videos are not in the APK; see [Sky videos](#sky-videos).
+
+## Build and install
+
+```bash
+android/build.sh install 192.168.1.50   # build and install on a TV or projector with network (ADB) debugging on
+echo 192.168.1.50 > .calm-tv            # optional: remember the address (git-ignored), then just: android/build.sh install
+```
+
+Needs JDK 17 and the Homebrew Android command-line tools (aapt2, d8, apksigner, zipalign). No Gradle.
+
+Run `sky/build_sounds.sh` once first: it downloads the Mixkit sound effects and makes `media/sound/*.mp3`. They are not in git because Mixkit's licence allows using them in an app but not passing the raw files on.
+
+`android/calmroom.keystore` is not in git. The first build makes a new one; an APK signed with a different key will not install over an existing one, so uninstall first (that also deletes the sky videos on the device).
+
+## Sky videos
+
+```bash
+sky/fetch.sh                 # download the Mixkit clips (kept out of git, ~500 MB)
+python3 sky/build_sky.py     # build sky/out/sky-<weather>.mp4: seamless 2-3 min loops
+sky/push.sh                  # copy them to /sdcard/Android/media/com.rw.calmroom/ on the projector
+```
+
+Without the videos the app draws a stand-in for each weather.
+
+## What is in it
+
+- **Sky window:** 8 weathers (clear, clouds, rain, thunderstorm, snow, fog, starry night, northern lights) plus a generated sky. The page draws birds, planes, raindrops, lightning, snow and fog on top of the video, with real recorded sounds (made by `sky/build_sounds.sh`).
+- **Ceiling mode** (menu: Projector points at): the window becomes a glass roof. Rain falls toward you and splashes on the glass, snow lands and builds up at the edges, a bird walks on the glass seen from below.
+- **Live sky camera:** public 24/7 YouTube streams (`LIVE_CAMS` in `index.html`), played muted behind the window frame. The app works out where the sun is at each camera and shows sunrises and sunsets first, then daylight, then star cameras at night. Stream ids change when owners restart them; refresh the list from YouTube's live search when cameras start failing.
+- **Surprises** that change with the weather (balloons, kites, geese, meteors, the Space Station, lanterns and more). Menu: often, normal, rare or off.
+- **Space scenes:** NASA photos in `media/` (public domain), newest Space Station photos fetched daily, and an Earth-from-orbit video.
+
+## Remote
+
+| Button | Does |
+|---|---|
+| Left / right | change scene |
+| Down then OK (on a sky scene) | window frame on / off |
+| Up or down | open the menu |
+| OK | sound on / off; twice quickly holds the scene |
+| Hold OK | connect the paired speaker |
+| Back | close the menu, or exit |
+
+Testing a live camera: `adb shell am start -S -n com.rw.calmroom/.MainActivity --es cam 7` opens straight on camera 7 of `LIVE_CAMS`.
+
+## Roadmap
+
+Easiest first:
+
+1. **Website (Vercel):** the page already runs in a browser. Publish `index.html` and `media/` as a static site, so anyone can open Calm Room full screen on a laptop or an external monitor. Needs: mouse and keyboard hints, a fullscreen button, and the sky videos hosted somewhere (Vercel Blob or a CDN), since they are too big for the repo.
+2. **Chrome extension:** a new-tab page or a toolbar button that opens Calm Room full screen. Mostly packaging the website with a Manifest V3 `manifest.json`; live cameras need YouTube allowed in the extension's content security policy.
+3. **Android TV app on Google Play:** the APK already runs on Android TV. Needs a Leanback launcher banner check, a Play Console listing, a privacy policy and target SDK updates.
+4. **Fire TV and other TV stores:** later, if people ask.
+
+## Contributing
+
+Ideas, new live cameras and fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits and thanks
+
+- **Weather footage and sound effects:** [Mixkit](https://mixkit.co), under the [Mixkit free licences](https://mixkit.co/license/). They are downloaded by the scripts in `sky/` and are not part of this repository.
+- **Space photos and the Earth-from-orbit video:** [NASA](https://images.nasa.gov) (with ESA, STScI and JPL for the Hubble, Webb and Juno images). NASA material is not copyrighted; see [NASA's media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). NASA does not endorse this app.
+- **Live sky cameras:** the owners of each public YouTube stream listed in `LIVE_CAMS`. The app only embeds them with YouTube's own player; all rights stay with the stream owners.
+- **Sun position:** a standard approximate solar-position formula, so the app can show cameras where the sun is rising or setting.
+
+## Support
+
+Found it calming? [Buy me a coffee](https://www.buymeacoffee.com/rohit.wadhwa).
+
+Problems: [open an issue](https://github.com/rohit-wadhwa/calm-room/issues).
+
+## License
+
+Code: BSD 3-Clause, see [LICENSE](LICENSE). Copyright (c) 2026 Rohit Wadhwa. Third-party media keeps its own licence, listed above.
