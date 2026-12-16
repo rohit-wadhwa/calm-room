@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothProfile;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.content.SharedPreferences;
@@ -14,8 +15,10 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.VideoView;
 
@@ -155,6 +158,35 @@ public class MainActivity extends Activity {
             ls.setMediaPlaybackRequiresUserGesture(false);
             ls.setAllowContentAccess(false);                  // the live view only loads YouTube
             ls.setAllowFileAccess(false);
+            ls.setDomStorageEnabled(false);
+            ls.setAllowFileAccessFromFileURLs(false);
+            ls.setAllowUniversalAccessFromFileURLs(false);
+            live.setWebViewClient(new WebViewClient() {
+                private boolean isTrusted(Uri u) {
+                    if (u == null) return false;
+                    String scheme = u.getScheme();
+                    String host = u.getHost();
+                    if (!"https".equalsIgnoreCase(scheme) || host == null) return false;
+                    host = host.toLowerCase(Locale.US);
+                    return host.equals("www.youtube.com")
+                        || host.equals("youtube.com")
+                        || host.endsWith(".youtube.com")
+                        || host.equals("www.youtube-nocookie.com")
+                        || host.equals("youtube-nocookie.com")
+                        || host.endsWith(".youtube-nocookie.com")
+                        || host.equals("calmroom.rw");
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    return !isTrusted(request != null ? request.getUrl() : null);
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                    return !isTrusted(url != null ? Uri.parse(url) : null);
+                }
+            });
             live.addJavascriptInterface(new LiveBridge(), "Live");
             root.addView(live, 1, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         }
