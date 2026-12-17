@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calm Room · ambient sky window, live sky cams and space scenes</title>
-<meta name="description" content="A free, calm ambient screen for your monitor, TV or projector: a sky window with clouds, rain, thunder, snow and northern lights, live 24/7 sky cameras and NASA space photos. Open it full screen. No sign-up.">
+<meta name="description" content="A free, calm ambient screen for your monitor, TV or projector: a sky window with clouds, rain, thunder, snow and northern lights, live 24/7 sky cameras, NASA space photos and optional background music. Open it full screen. No sign-up.">
 <meta name="keywords" content="ambient screen, sky window, relaxing background, rain ambience, live sky cam, calm screensaver, focus, sleep, projector, NASA space photos">
 <meta name="author" content="Rohit Wadhwa">
 <meta name="theme-color" content="#02030a">
@@ -24,7 +24,7 @@
 <meta name="twitter:title" content="Calm Room · ambient sky window">
 <meta name="twitter:description" content="Clouds, rain, thunder, northern lights, live sky cams and space, full screen on any monitor.">
 <meta name="twitter:image" content="https://calm-room-rw.vercel.app/media/og.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Calm Room","url":"https://calm-room-rw.vercel.app/","description":"An ambient sky window for a monitor, TV or projector: generated weather, live sky cameras and NASA space photos.","applicationCategory":"LifestyleApplication","operatingSystem":"Any (web browser), Android TV","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://calm-room-rw.vercel.app/media/og.jpg","author":{"@type":"Person","name":"Rohit Wadhwa","url":"https://rohit-os.vercel.app/"},"license":"https://opensource.org/licenses/BSD-3-Clause","codeRepository":"https://github.com/rohit-wadhwa/calm-room"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Calm Room","url":"https://calm-room-rw.vercel.app/","description":"An ambient sky window for a monitor, TV or projector: generated weather, live sky cameras, NASA space photos and background music.","applicationCategory":"LifestyleApplication","operatingSystem":"Any (web browser), Android TV","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://calm-room-rw.vercel.app/media/og.jpg","author":{"@type":"Person","name":"Rohit Wadhwa","url":"https://rohit-os.vercel.app/"},"license":"https://opensource.org/licenses/BSD-3-Clause","codeRepository":"https://github.com/rohit-wadhwa/calm-room"}</script>
 <!-- Website: a CDN folder holding sky-<weather>.mp4 (built by sky/build_sky.py). Empty = drawn sky. -->
 <meta name="calm-sky-base" content="">
 <style>
@@ -122,15 +122,15 @@
 <div id="ctl"><button id="bDim" type="button" title="Dim the screen (B)">☾ Dim 0%</button><button id="bSnd" type="button" title="Sound on/off (S)">🔊 Sound on</button><button id="bMus" type="button" title="Next music station (M)">♪ Music: Off</button><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button><button id="bAbout" type="button" title="About (I)">ⓘ</button></div>
 <div id="about" role="dialog" aria-label="About Calm Room"><div class="card">
   <h2>Calm Room <small>version <span id="ver"></span></small></h2>
-  <p>An ambient sky window for a monitor, TV or projector: weather, live sky cameras and NASA space photos. Free and open source (BSD-3).</p>
-  <p>Made by <b>Rohit Wadhwa</b>, Kharar, Punjab, India.</p>
+  <p>An ambient sky window for a monitor, TV or projector: weather, live sky cameras, NASA space photos and soft background music. Free and open source (BSD-3).</p>
+  <p>Made by <b>Rohit Wadhwa</b> in India.</p>
   <ul>
     <li><a href="https://rohit-os.vercel.app/projects/calm-room/" target="_blank" rel="noopener">The story behind it</a> <small>rohit-os.vercel.app</small></li>
     <li><a href="https://github.com/rohit-wadhwa/calm-room" target="_blank" rel="noopener">Source code and Android app</a> <small>github.com/rohit-wadhwa/calm-room</small></li>
     <li><a href="https://buymeacoffee.com/rohit.wadhwa" target="_blank" rel="noopener">☕ Buy me a coffee</a> <small>buymeacoffee.com/rohit.wadhwa</small></li>
     <li><a href="https://www.linkedin.com/in/rohit-wadhwa/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/rohit-wadhwa" target="_blank" rel="noopener">GitHub</a> · <a href="mailto:rohit.wadhwa52@gmail.com">rohit.wadhwa52@gmail.com</a></li>
   </ul>
-  <p class="cr">Live cameras stream from YouTube; space photos from NASA. Music is made live in the page; the carols are public-domain tunes. <span class="tv">Press any key to close.</span><span class="web">Click outside or press any key to close.</span></p>
+  <p class="cr">Live cameras stream from YouTube, and the space photos come from NASA. The music is generated in the page as it plays; the carols are old public-domain tunes. <span class="tv">Press any key to close.</span><span class="web">Click outside or press any key to close.</span></p>
 </div></div>
 <div id="start"><h1>CALM ROOM</h1>
 <p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter or S: sound &nbsp;·&nbsp; M: music &nbsp;·&nbsp; Enter twice: hold scene<br>B: dimmer &nbsp;·&nbsp; I: about &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p>
@@ -338,7 +338,7 @@ const PLANETS = [
   { name: 'Mars', type: 'mars', fact: 'Olympus Mons is about 2.5 times the height of Everest.', atmo: .03, rot: .012 },
   { name: 'Neptune', type: 'ice', fact: 'Winds here reach about 2,000 km/h, the fastest in the solar system.', atmo: .6, rot: .016 },
   { name: 'Lava world (exoplanet)', type: 'lava', fact: 'Worlds like 55 Cancri e orbit so close their surface is molten.', atmo: .03, rot: .01 },
-  { name: 'Ringed giant (imagined)', type: 'purple', ring: .82, fact: 'Thousands of real exoplanets are known. Each is a whole new world.', atmo: .8, rot: .018 },
+  { name: 'Ringed giant (imagined)', type: 'purple', ring: .82, fact: 'Thousands of planets have been found around other stars so far.', atmo: .8, rot: .018 },
 ];
 let bigSphere = null, tourI = 0, tourT = 0, tourTex = null;
 function tourLoad(i) { if (!bigSphere) bigSphere = makeSphere(108); tourTex = buildTex(PLANETS[i].type, 11 + i * 17); tourT = 0; const p = PLANETS[i]; say(p.name, p.fact, 9000); }
@@ -1115,7 +1115,7 @@ function musicLabel() { if (WEB) document.getElementById('bMus').textContent = '
 function musicStep() { musicI = (musicI + 1) % STATIONS.length; try { localStorage.setItem('calmMusic', musicI); } catch (e) {}
   if (ac && ac.state === 'suspended') ac.resume();
   if (musicI && !soundOn) { soundOn = true; if (WEB) document.getElementById('bSnd').textContent = '🔊 Sound on'; document.getElementById('mute').style.opacity = 0; }
-  musicStart(); applyVol(); musicLabel(); say('Music · ' + STATIONS[musicI], musicI ? STATION_SUB[musicI] : (WEB ? 'M or ♪ for the next station' : 'turn it on in the menu, Sound tab')); }
+  musicStart(); applyVol(); musicLabel(); say('Music · ' + STATIONS[musicI], musicI ? STATION_SUB[musicI] : (WEB ? 'M or ♪ for the next station' : 'pick one in Menu → Sound → Music')); }
 
 
 // ---- state / controls
