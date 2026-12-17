@@ -3,8 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Calm Room</title>
-<meta name="description" content="Calm Room: an ambient sky window with clouds, rain, thunder, live sky cameras and space scenes. Open it full screen.">
+<title>Calm Room · ambient sky window, live sky cams and space scenes</title>
+<meta name="description" content="A free, calm ambient screen for your monitor, TV or projector: a sky window with clouds, rain, thunder, snow and northern lights, live 24/7 sky cameras and NASA space photos. Open it full screen. No sign-up.">
+<meta name="keywords" content="ambient screen, sky window, relaxing background, rain ambience, live sky cam, calm screensaver, focus, sleep, projector, NASA space photos">
+<meta name="author" content="Rohit Wadhwa">
+<meta name="theme-color" content="#02030a">
+<link rel="canonical" href="https://calm-room-rw.vercel.app/">
+<link rel="icon" type="image/png" sizes="32x32" href="/media/favicon-32.png">
+<link rel="apple-touch-icon" href="/media/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Calm Room">
+<meta property="og:title" content="Calm Room · ambient sky window, live sky cams and space scenes">
+<meta property="og:description" content="A calm ambient screen: clouds, rain, thunder, northern lights, live sky cameras and NASA space photos. Open it full screen on any monitor.">
+<meta property="og:url" content="https://calm-room-rw.vercel.app/">
+<meta property="og:image" content="https://calm-room-rw.vercel.app/media/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Calm Room sky window scenes: clear sky, clouds, snow and a starry night">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Calm Room · ambient sky window">
+<meta name="twitter:description" content="Clouds, rain, thunder, northern lights, live sky cams and space, full screen on any monitor.">
+<meta name="twitter:image" content="https://calm-room-rw.vercel.app/media/og.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Calm Room","url":"https://calm-room-rw.vercel.app/","description":"An ambient sky window for a monitor, TV or projector: generated weather, live sky cameras and NASA space photos.","applicationCategory":"LifestyleApplication","operatingSystem":"Any (web browser), Android TV","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://calm-room-rw.vercel.app/media/og.jpg","author":{"@type":"Person","name":"Rohit Wadhwa","url":"https://rohit-os.vercel.app/"},"license":"https://opensource.org/licenses/BSD-3-Clause","codeRepository":"https://github.com/rohit-wadhwa/calm-room"}</script>
 <!-- Website: a CDN folder holding sky-<weather>.mp4 (built by sky/build_sky.py). Empty = drawn sky. -->
 <meta name="calm-sky-base" content="">
 <style>
@@ -75,6 +95,9 @@
   #start .web{display:none}
   html.web #start .web{display:inline}
   html.web #start .tv{display:none}
+  #start .lnk{margin-top:4vh;font-size:1.8vh;opacity:.55}
+  html.web #start p.lnk{display:block}
+  #start .lnk a{color:#cfd8ff}
 </style>
 </head>
 <body>
@@ -89,7 +112,8 @@
 <div id="mute">sound off</div>
 <div id="ctl"><button id="bSnd" type="button" title="Sound on/off (M)">🔊 Sound on</button><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button></div>
 <div id="start"><h1>CALM ROOM</h1>
-<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter: sound on/off &nbsp;·&nbsp; Enter twice: hold scene &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p></div>
+<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter: sound on/off &nbsp;·&nbsp; Enter twice: hold scene &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p>
+<p class="web lnk"><a href="https://github.com/rohit-wadhwa/calm-room">Open source on GitHub</a> &nbsp;·&nbsp; <a href="https://rohit-os.vercel.app/projects/calm-room/">The story behind it</a> &nbsp;·&nbsp; <a href="https://github.com/rohit-wadhwa/calm-room/releases/latest">Android TV / projector app</a></p></div>
 <script>
 "use strict";
 const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
@@ -457,7 +481,7 @@ scenes.unshift(scenes.splice(5, 1)[0]);      // real photos open the show
 let frameOn = true;
 // Where the projector shines. Ceiling: the picture is straight overhead, so the sky window behaves like a glass roof:
 // rain and snow come down toward you and land on the glass, birds walk on it, nothing piles on a sill.
-let ceil = true; try { ceil = localStorage.getItem('skyMount') !== 'wall'; } catch (e) {}
+let ceil = !WEB; try { const m = localStorage.getItem('skyMount'); if (m) ceil = m !== 'wall'; } catch (e) {}   // website default: a wall window (a monitor faces you)
 // Website: sky footage comes from SKY_BASE (a CDN folder with sky-<weather>.mp4) when one is set in the meta tag
 // calm-sky-base; with none, a deployed site draws the generated sky and only a local run (run.sh) looks in sky/out/.
 const SKY_BASE = (function () { const m = document.querySelector('meta[name="calm-sky-base"]'), v = m && m.content.trim();
@@ -1101,7 +1125,7 @@ document.addEventListener('click', e => { const t = e.target;
       else { camPick.sel = +r.dataset.c; camPickKey('Enter'); } return; }
     if (!(t.closest && t.closest('#menu'))) closeMenu(); return; }
   go(e.clientX > innerWidth / 2 ? 1 : -1); });
-document.getElementById('start').addEventListener('click', begin);
+document.getElementById('start').addEventListener('click', e => { if (!(e.target.closest && e.target.closest('a'))) begin(); });
 // -- website controls: menu and full screen buttons, shown while the mouse moves
 function toggleFs() { const d = document, el = d.documentElement;
   if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }

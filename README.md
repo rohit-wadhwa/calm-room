@@ -1,7 +1,8 @@
 # Calm Room
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
-![Platform: Android TV / projector](https://img.shields.io/badge/platform-Android%20TV%20%C2%B7%20projector-3ddc84)
+![Platform: Android TV / projector / web](https://img.shields.io/badge/platform-Android%20TV%20%C2%B7%20projector%20%C2%B7%20web-3ddc84)
+[![Website](https://img.shields.io/badge/website-calm--room--rw.vercel.app-000000)](https://calm-room-rw.vercel.app/)
 ![No Gradle](https://img.shields.io/badge/build-no%20Gradle-informational)
 [![Project page](https://img.shields.io/badge/project%20page-rohit--os.vercel.app-111819)](https://rohit-os.vercel.app/projects/calm-room/)
 
@@ -33,6 +34,8 @@ Download `calm-room.apk` from [Releases](https://github.com/rohit-wadhwa/calm-ro
 
 ## Website
 
+**Open it: [calm-room-rw.vercel.app](https://calm-room-rw.vercel.app/)**
+
 The same `index.html` runs as a static site, full screen in a desktop browser or on an external monitor. Without the Android app it switches to browser mode: Sound, Menu and Full screen buttons in the top right corner (shown while the mouse moves), the picture filling any screen shape, click the left or right half to change scene, click menu rows, and keyboard hints (arrows, Enter, Esc). Projector-only items (connect speaker, Bluetooth settings, opening the YouTube app) are hidden. Live sky cameras play through the YouTube IFrame API.
 
 What the site leaves out, and what it does instead:
@@ -40,7 +43,7 @@ What the site leaves out, and what it does instead:
 - **Sky videos** are not hosted yet, so the sky window draws its generated sky. To use real footage, upload the `sky-<weather>.mp4` files from `sky/out/` to a CDN folder and put its URL in the `calm-sky-base` meta tag in `index.html`.
 - **Sounds** (`media/sound`, Mixkit) are not uploaded: their licence does not clearly cover redistribution on a public site. The soft drawn pad keeps playing instead.
 
-`vercel.json` sets cache and security headers, and `.vercelignore` keeps everything but the page and its photos off Vercel. Locally: `python3 -m http.server 8080` in this folder, then open http://localhost:8080 (on localhost the page uses `sky/out/` and `media/sound` if you built them).
+Deploys: `.github/workflows/website.yml` publishes a Vercel preview for each pull request (the URL is posted as a comment) and production on each push to `main`. It uploads only the page, its photos, `robots.txt` and `sitemap.xml`. It needs the secret `VERCEL_TOKEN` and the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. `vercel.json` sets cache and security headers; `.vercelignore` keeps the same allowlist for manual `vercel` deploys. On the website the sky window defaults to a wall window; the menu can switch it to a ceiling. Locally: `python3 -m http.server 8080` in this folder, then open http://localhost:8080 (on localhost the page uses `sky/out/` and `media/sound` if you built them).
 
 ## Build and install
 
