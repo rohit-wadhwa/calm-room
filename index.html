@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calm Room · ambient sky window, live sky cams and space scenes</title>
-<meta name="description" content="A free, calm ambient screen for your monitor, TV or projector: a sky window with clouds, rain, thunder, snow and northern lights, live 24/7 sky cameras and NASA space photos. Open it full screen. No sign-up.">
+<meta name="description" content="A free, calm ambient screen for your monitor, TV or projector: a sky window with clouds, rain, thunder, snow and northern lights, live 24/7 sky cameras, NASA space photos and optional background music. Open it full screen. No sign-up.">
 <meta name="keywords" content="ambient screen, sky window, relaxing background, rain ambience, live sky cam, calm screensaver, focus, sleep, projector, NASA space photos">
 <meta name="author" content="Rohit Wadhwa">
 <meta name="theme-color" content="#02030a">
@@ -24,7 +24,7 @@
 <meta name="twitter:title" content="Calm Room · ambient sky window">
 <meta name="twitter:description" content="Clouds, rain, thunder, northern lights, live sky cams and space, full screen on any monitor.">
 <meta name="twitter:image" content="https://calm-room-rw.vercel.app/media/og.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Calm Room","url":"https://calm-room-rw.vercel.app/","description":"An ambient sky window for a monitor, TV or projector: generated weather, live sky cameras and NASA space photos.","applicationCategory":"LifestyleApplication","operatingSystem":"Any (web browser), Android TV","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://calm-room-rw.vercel.app/media/og.jpg","author":{"@type":"Person","name":"Rohit Wadhwa","url":"https://rohit-os.vercel.app/"},"license":"https://opensource.org/licenses/BSD-3-Clause","codeRepository":"https://github.com/rohit-wadhwa/calm-room"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Calm Room","url":"https://calm-room-rw.vercel.app/","description":"An ambient sky window for a monitor, TV or projector: generated weather, live sky cameras, NASA space photos and background music.","applicationCategory":"LifestyleApplication","operatingSystem":"Any (web browser), Android TV","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://calm-room-rw.vercel.app/media/og.jpg","author":{"@type":"Person","name":"Rohit Wadhwa","url":"https://rohit-os.vercel.app/"},"license":"https://opensource.org/licenses/BSD-3-Clause","codeRepository":"https://github.com/rohit-wadhwa/calm-room"}</script>
 <!-- Website: a CDN folder holding sky-<weather>.mp4 (built by sky/build_sky.py). Empty = drawn sky. -->
 <meta name="calm-sky-base" content="">
 <style>
@@ -119,25 +119,25 @@
 <div id="veil"></div>
 <div id="hud"></div>
 <div id="mute">sound off</div>
-<div id="ctl"><button id="bDim" type="button" title="Dim the screen (B)">☾ Dim 0%</button><button id="bSnd" type="button" title="Sound on/off (M)">🔊 Sound on</button><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button><button id="bAbout" type="button" title="About (I)">ⓘ</button></div>
+<div id="ctl"><button id="bDim" type="button" title="Dim the screen (B)">☾ Dim 0%</button><button id="bSnd" type="button" title="Sound on/off (S)">🔊 Sound on</button><button id="bMus" type="button" title="Next music station (M)">♪ Music: Off</button><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button><button id="bAbout" type="button" title="About (I)">ⓘ</button></div>
 <div id="about" role="dialog" aria-label="About Calm Room"><div class="card">
   <h2>Calm Room <small>version <span id="ver"></span></small></h2>
-  <p>An ambient sky window for a monitor, TV or projector: weather, live sky cameras and NASA space photos. Free and open source (BSD-3).</p>
-  <p>Made by <b>Rohit Wadhwa</b>, Kharar, Punjab, India.</p>
+  <p>An ambient sky window for a monitor, TV or projector: weather, live sky cameras, NASA space photos and soft background music. Free and open source (BSD-3).</p>
+  <p>Made by <b>Rohit Wadhwa</b> in India.</p>
   <ul>
     <li><a href="https://rohit-os.vercel.app/projects/calm-room/" target="_blank" rel="noopener">The story behind it</a> <small>rohit-os.vercel.app</small></li>
     <li><a href="https://github.com/rohit-wadhwa/calm-room" target="_blank" rel="noopener">Source code and Android app</a> <small>github.com/rohit-wadhwa/calm-room</small></li>
     <li><a href="https://buymeacoffee.com/rohit.wadhwa" target="_blank" rel="noopener">☕ Buy me a coffee</a> <small>buymeacoffee.com/rohit.wadhwa</small></li>
     <li><a href="https://www.linkedin.com/in/rohit-wadhwa/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/rohit-wadhwa" target="_blank" rel="noopener">GitHub</a> · <a href="mailto:rohit.wadhwa52@gmail.com">rohit.wadhwa52@gmail.com</a></li>
   </ul>
-  <p class="cr">Live cameras stream from YouTube; space photos from NASA. <span class="tv">Press any key to close.</span><span class="web">Click outside or press any key to close.</span></p>
+  <p class="cr">Live cameras stream from YouTube, and the space photos come from NASA. The music is generated in the page as it plays; the carols are old public-domain tunes. <span class="tv">Press any key to close.</span><span class="web">Click outside or press any key to close.</span></p>
 </div></div>
 <div id="start"><h1>CALM ROOM</h1>
-<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter: sound on/off &nbsp;·&nbsp; Enter twice: hold scene &nbsp;·&nbsp; B: dimmer &nbsp;·&nbsp; I: about &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p>
+<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter or S: sound &nbsp;·&nbsp; M: music &nbsp;·&nbsp; Enter twice: hold scene<br>B: dimmer &nbsp;·&nbsp; I: about &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p>
 <p class="web lnk"><a href="https://github.com/rohit-wadhwa/calm-room">Open source on GitHub</a> &nbsp;·&nbsp; <a href="https://rohit-os.vercel.app/projects/calm-room/">The story behind it</a> &nbsp;·&nbsp; <a href="https://github.com/rohit-wadhwa/calm-room/releases/latest">Android TV / projector app</a></p></div>
 <script>
 "use strict";
-const VERSION = '2.2';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
+const VERSION = '2.3';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
 const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
 if (WEB) document.documentElement.classList.add('web', 'pre');
 // ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
@@ -338,7 +338,7 @@ const PLANETS = [
   { name: 'Mars', type: 'mars', fact: 'Olympus Mons is about 2.5 times the height of Everest.', atmo: .03, rot: .012 },
   { name: 'Neptune', type: 'ice', fact: 'Winds here reach about 2,000 km/h, the fastest in the solar system.', atmo: .6, rot: .016 },
   { name: 'Lava world (exoplanet)', type: 'lava', fact: 'Worlds like 55 Cancri e orbit so close their surface is molten.', atmo: .03, rot: .01 },
-  { name: 'Ringed giant (imagined)', type: 'purple', ring: .82, fact: 'Thousands of real exoplanets are known. Each is a whole new world.', atmo: .8, rot: .018 },
+  { name: 'Ringed giant (imagined)', type: 'purple', ring: .82, fact: 'Thousands of planets have been found around other stars so far.', atmo: .8, rot: .018 },
 ];
 let bigSphere = null, tourI = 0, tourT = 0, tourTex = null;
 function tourLoad(i) { if (!bigSphere) bigSphere = makeSphere(108); tourTex = buildTex(PLANETS[i].type, 11 + i * 17); tourT = 0; const p = PLANETS[i]; say(p.name, p.fact, 9000); }
@@ -1028,7 +1028,95 @@ function startAudio() {
     o.connect(gn); gn.connect(master); gn.connect(delay); o.start(); l.start();
   });
 }
-const applyVol = () => { if (master) master.gain.setTargetAtTime(soundOn && (!scenes[cur].sky || scenes[cur].pad || sndMissing) ? .14 * vol : 0, ac.currentTime, 1.5); };   // the pad rests while the sky plays real sounds
+const applyVol = () => { if (!master) return;   // the pad rests while the sky plays real sounds, and while music plays
+  master.gain.setTargetAtTime(soundOn && !musicI && (!scenes[cur].sky || scenes[cur].pad || sndMissing) ? .14 * vol : 0, ac.currentTime, 1.5);
+  if (mBus) mBus.gain.setTargetAtTime(soundOn && musicI ? vol : 0, ac.currentTime, .8); };
+// ---- music: four calm stations, all synthesised right here (no recordings, so nothing to license). Off by default.
+// The carols in Bells are public-domain tunes (Silent Night 1818, Jingle Bells 1857) played by our own music-box voice.
+const STATIONS = ['Off', 'Lofi', 'Piano', 'Space', 'Bells'], STATION_SUB = ['', 'soft beats · warm keys', 'slow, quiet piano', 'deep floating chords', 'music-box carols'];
+let musicI = 0; try { musicI = Math.max(0, Math.min(STATIONS.length - 1, +(localStorage.getItem('calmMusic') || 0))); } catch (e) {}
+let mBus = null, mVerb = null, mSt = null, mTimer = 0, mNoise = null;
+const mf = n => 440 * Math.pow(2, (n - 69) / 12), rr = Math.random;   // MIDI note to Hz; Math.random keeps the scene sequence untouched
+function musicInit() {
+  if (mBus) return;
+  mBus = ac.createGain(); mBus.gain.value = 0; mBus.connect(ac.destination);
+  const len = ac.sampleRate * 2.8 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);   // a soft room: decaying noise as the reverb impulse
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (rr() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  mVerb = ac.createConvolver(); mVerb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .45; mVerb.connect(vg); vg.connect(mBus);
+  mNoise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const nd = mNoise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = rr() * 2 - 1;
+}
+function newOut(rev) { const g = ac.createGain(), s = ac.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, .5); s.gain.value = rev; g.connect(mBus); g.connect(s); s.connect(mVerb); return g; }
+function tone(out, f, t, dur, peak, type, att) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.setTargetAtTime(0, t + att, dur / 4);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + att + dur * 1.6 + .05); }
+function keys(out, f, t, dur, v) { tone(out, f, t, dur, v, 'sine', .012); tone(out, f * 2, t, dur * .35, v * .22, 'sine', .006); tone(out, f, t, dur * .6, v * .12, 'triangle', .01); }
+function pno(out, f, t, dur, v) { tone(out, f, t, dur, v, 'triangle', .004); tone(out, f, t, dur * 1.3, v * .6, 'sine', .004); tone(out, f * 2, t, dur * .3, v * .12, 'sine', .003); }
+function bell(out, f, t, v) { tone(out, f, t, 1.8, v, 'sine', .003); tone(out, f * 2, t, .5, v * .3, 'sine', .002); tone(out, f * 3.01, t, .25, v * .12, 'sine', .002); }
+function pad(out, f, t, len, v) { for (const [k, ty] of [[1, 'triangle'], [1.004, 'sine'], [.998, 'sine']]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = f * k;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v / 3, t + len * .35); g.gain.setTargetAtTime(0, t + len * .7, len * .18); o.connect(g); g.connect(out); o.start(t); o.stop(t + len * 1.6); } }
+function hit(out, t, dur, v, type, freq, q) { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = mNoise; fl.type = type; fl.frequency.value = freq; fl.Q.value = q || .7;
+  g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t, dur / 4); s.connect(fl); fl.connect(g); g.connect(out); s.start(t, rr() * .5); s.stop(t + dur * 1.5); }
+function kick(out, t, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(42, t + .14);
+  g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t + .02, .09); o.connect(g); g.connect(out); o.start(t); o.stop(t + .5); }
+function crackle(out) { const n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);   // vinyl: faint hiss plus sparse clicks, looped
+  for (let i = 0; i < n; i++) d[i] = (rr() * 2 - 1) * .012; for (let k = 0; k < 40; k++) { const p = rr() * (n - 40) | 0, a = (rr() < .5 ? -1 : 1) * (.08 + rr() * .3); for (let j = 0; j < 30; j++) d[p + j] += a * Math.exp(-j / 5); }
+  const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; fl.type = 'bandpass'; fl.frequency.value = 2500; fl.Q.value = .5; g.gain.value = .5;
+  s.connect(fl); fl.connect(g); g.connect(out); s.start(); return s; }
+const MAKERS = [null,
+  () => {   // Lofi: Dm9 G13 Cmaj9 Am9, 74 bpm, swung eighths, keys through a gently wobbling tape delay
+    const b = 60 / 74, out = newOut(.22), lp = ac.createBiquadFilter(), dl = ac.createDelay(.1), lfo = ac.createOscillator(), lg = ac.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 2200; dl.delayTime.value = .012; lfo.frequency.value = .45; lg.gain.value = .0011; lfo.connect(lg); lg.connect(dl.delayTime); lfo.start(); lp.connect(dl); dl.connect(out);
+    const cr = crackle(out), CH = [[38, 53, 57, 60, 64], [31, 53, 59, 64, 69], [36, 52, 55, 59, 62], [33, 55, 59, 60, 64]], SC = [72, 74, 76, 79, 81, 84];
+    let n = 0;
+    return { out, kill: () => { cr.stop(); lfo.stop(); }, play: t => { const c = CH[(n >> 3) % 4], s = n % 8, tt = t + (s % 2 ? b * .1 : 0);
+      if (s === 0) { tone(lp, mf(c[0]), t, b * 3.6, .2, 'triangle', .02); for (let k = 1; k < 5; k++) keys(lp, mf(c[k]), t + k * .014, b * 3.2, .055); }
+      if (s === 3 && rr() < .55) for (let k = 1; k < 5; k++) keys(lp, mf(c[k]), tt, b * .9, .035);
+      if (s === 0 || (s === 5 && rr() < .8)) kick(out, tt, .42);
+      if (s === 2 || s === 6) hit(out, tt, .18, .1, 'bandpass', 1700, .8);
+      hit(out, tt, .05, s % 2 ? .018 : .028, 'highpass', 7000);
+      if (s % 2 === 0 && n % 64 > 7 && rr() < .2) keys(lp, mf(SC[rr() * SC.length | 0]), tt, b * 2, .04);
+      n++; return b / 2; } };
+  },
+  () => {   // Piano: slow 3/4 broken chords, Fmaj7 Em7 Dm7 Cmaj7, a few melody notes on top
+    const b = 60 / 58, out = newOut(.5), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+    const CH = [[41, 57, 60, 64], [40, 55, 59, 62], [38, 53, 57, 60], [36, 52, 55, 59]], ARP = [0, 1, 2, 3, 2, 1];
+    let n = 0;
+    return { out, play: t => { const c = CH[(n / 6 | 0) % 4], s = n % 6, h = t + rr() * .02;
+      if (s === 0) pno(lp, mf(c[0]), h, 4, .16); else pno(lp, mf(c[ARP[s]]), h, 2.2, .07 + rr() * .02);
+      if ((s === 0 || s === 3) && rr() < .4) pno(lp, mf(c[1 + (rr() * 3 | 0)] + 12), h + .01, 3, .06);
+      n++; return b; } };
+  },
+  () => {   // Space: long overlapping chords, a new one every 10 s, with faint far-off pings
+    const out = newOut(.8), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(out);
+    const CH = [[36, 55, 62, 64], [33, 52, 59, 64], [29, 48, 55, 64], [31, 50, 57, 62]];
+    let n = 0;
+    return { out, play: t => { const c = CH[n % 4]; for (const m of c) pad(lp, mf(m), t, 14, m < 40 ? .16 : .07);
+      if (rr() < .7) bell(out, mf([79, 83, 84, 86, 91][rr() * 5 | 0]), t + 2 + rr() * 6, .025);
+      n++; return 10; } };
+  },
+  () => {   // Bells: a music box playing Silent Night, a quiet interlude, Jingle Bells, an interlude, and round again
+    const out = newOut(.45), q = [];
+    const SN = [[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],[72,3],[67,1],[64,2],[67,3],[65,1],[62,2],[60,12]];
+    const JA = [[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4]];
+    const JB = JA.concat([[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[64,1],[62,1],[62,1],[64,1],[62,2],[67,2]], JA, [[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[67,1],[67,1],[65,1],[62,1],[60,4]]);
+    const song = (s, u) => { for (const [m, d] of s) q.push([m + 12, d * u]); q.push([0, 3]); };
+    const inter = () => { const P = [72, 74, 76, 79, 81, 84]; for (let i = 0; i < 14; i++) q.push([rr() < .8 ? P[rr() * 6 | 0] : 0, .55 + (rr() < .3 ? .55 : 0)]); q.push([0, 2.5]); };
+    let part = 0;
+    return { out, play: t => { if (!q.length) { [() => song(SN, .3), inter, () => song(JB, .4), inter][part % 4](); part++; }
+      const [m, d] = q.shift(); if (m) bell(out, mf(m), t, .13); return d; } };
+  },
+];
+function musicStop() { clearInterval(mTimer); mTimer = 0; if (!mSt) return; const o = mSt; mSt = null; o.out.gain.setTargetAtTime(0, ac.currentTime, .3);
+  setTimeout(() => { try { if (o.kill) o.kill(); o.out.disconnect(); } catch (e) {} }, 2500); }
+function musicStart() { musicStop(); if (!ac || !musicI) return; musicInit(); const st = MAKERS[musicI](); st.next = ac.currentTime + .15; mSt = st;
+  const run = () => { while (mSt === st && st.next < ac.currentTime + 1.6) st.next += st.play(st.next); };   // schedule 1.6 s ahead: background tabs only wake timers once a second
+  run(); mTimer = setInterval(run, 250); applyVol(); }
+function musicLabel() { if (WEB) document.getElementById('bMus').textContent = '♪ Music: ' + STATIONS[musicI]; }
+function musicStep() { musicI = (musicI + 1) % STATIONS.length; try { localStorage.setItem('calmMusic', musicI); } catch (e) {}
+  if (ac && ac.state === 'suspended') ac.resume();
+  if (musicI && !soundOn) { soundOn = true; if (WEB) document.getElementById('bSnd').textContent = '🔊 Sound on'; document.getElementById('mute').style.opacity = 0; }
+  musicStart(); applyVol(); musicLabel(); say('Music · ' + STATIONS[musicI], musicI ? STATION_SUB[musicI] : (WEB ? 'M or ♪ for the next station' : 'pick one in Menu → Sound → Music')); }
+
 
 // ---- state / controls
 const veilEl = document.getElementById('veil'); let lastVeil = 0;
@@ -1056,7 +1144,7 @@ let skyOnly = false; try { skyOnly = localStorage.getItem('skyOnly') === '1'; } 
 function go(d) { cur = (cur + d + scenes.length) % scenes.length;
   if (skyOnly && d) { const st = d > 0 ? 1 : -1; for (let k = 0; k < scenes.length && !scenes[cur].sky; k++) cur = (cur + st + scenes.length) % scenes.length; }   // stay inside the sky window
   sceneT = 0; sceneLen = (scenes[cur].len || 75) * (scenes[cur].sky ? .55 + rnd() * .9 : 1); nextSur = 15 + rnd() * 25; sur.length = 0; snowCover = 0; snowLedge = 0; syncPhoto(); applyVol(); say(scenes[cur].name, `${cur + 1} / ${scenes.length}${auto ? ' · auto' : ' · held'}`); }
-function begin() { if (began) return; began = true; document.getElementById('start').classList.add('gone'); document.documentElement.classList.remove('pre'); startAudio(); applyVol();
+function begin() { if (began) return; began = true; document.getElementById('start').classList.add('gone'); document.documentElement.classList.remove('pre'); startAudio(); applyVol(); musicStart(); musicLabel();
   { const m = /cam=(\d+)/.exec(location.hash); if (m) { liveI = +m[1] % LIVE_CAMS.length; setTimeout(() => go(scenes.findIndex(x => x.sky === 'live') - cur), 300); } }   // testing hook, see MainActivity
   const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); syncPhoto(); dailyNasa(); say(scenes[cur].name, WEB ? '◀ ▶ or click: change · ▲ ▼ or ☰: menu · Enter: sound' : '◀ ▶ change · ▲ ▼ menu · OK sound', 7000); }
 const bridge = window.Calm || null;                 // provided by the Android app; absent in a plain browser
@@ -1080,6 +1168,7 @@ const MENU = [
   { t: 'Live from the Space Station', r: () => 'opens YouTube live', f: () => { closeMenu(); if (bridge) bridge.openYouTube('ISS live earth view'); else say('YouTube', 'only in the installed app'); } },
   { t: 'YouTube space videos', r: () => 'opens YouTube', f: () => { closeMenu(); if (bridge) bridge.openYouTube('4K space ambient no talking'); else say('YouTube', 'only in the installed app'); } },
   { t: 'Sound', r: () => soundOn ? 'on' : 'off', f: () => toggleSound() },
+  { t: 'Music', r: () => STATIONS[musicI] + (musicI ? ' · ' + STATION_SUB[musicI] : ''), f: () => musicStep() },
   { t: 'Sleep timer', r: () => timerMin ? timerMin + ' min' : 'off', f: () => timerStep() },
   { t: 'Hold this scene', r: () => auto ? 'off' : 'on', f: () => toggleHold() },
   { t: 'Dimmer', r: () => Math.round(dark * 100) + '%', f: () => dimStep() },
@@ -1091,7 +1180,7 @@ const APP_ONLY = ['Connect speaker', 'Bluetooth settings', 'More sky cams on You
 const TABS = [
   ['Sky', ['Window frame', 'Projector points at', 'Window style', 'Time of day', 'Show', 'Surprises', 'Weather order', 'Go to sky window']],
   ['Live', ['Choose a live camera', 'Next live camera', 'New NASA photos now', 'More sky cams on YouTube', 'Live from the Space Station', 'YouTube space videos']],
-  ['Sound', ['Sound', 'Connect speaker', 'Bluetooth settings']],
+  ['Sound', ['Music', 'Sound', 'Connect speaker', 'Bluetooth settings']],
   ['Screen', ['Dimmer', 'Sleep timer', 'Hold this scene', 'About Calm Room']],
 ].map(([n, ts]) => ({ n, items: ts.map(item).filter(x => !(WEB && APP_ONLY.indexOf(x.t) >= 0)) }));
 function drawMenu() { const m = document.getElementById('menu'); m.style.display = menuOpen ? 'block' : 'none';
@@ -1134,7 +1223,8 @@ function onKey(e) {
     case 'ArrowDown': vol = Math.max(0, vol - .1); applyVol(); say('Volume', Math.round(vol * 100) + '%'); break;
     case 'Enter': case ' ':                       // one press = sound on/off, two quick presses = hold this scene
       if (okTimer) { clearTimeout(okTimer); okTimer = 0; toggleHold(); } else okTimer = setTimeout(() => { okTimer = 0; toggleSound(); }, 380); break;
-    case 'm': case 'M': toggleSound(); break;
+    case 'm': case 'M': musicStep(); break;
+    case 's': case 'S': toggleSound(); break;
     case 'h': case 'H': toggleHold(); break;
     case 'f': case 'F': MENU[0].f(); break;
     case 'b': case 'B': dimStep(); break;
@@ -1167,6 +1257,8 @@ document.getElementById('bFs').addEventListener('click', e => { e.stopPropagatio
 document.getElementById('bDim').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); dimStep(); });
 document.getElementById('bAbout').addEventListener('click', e => { e.stopPropagation(); if (aboutOpen) closeAbout(); else openAbout(); });
 document.getElementById('bSnd').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); toggleSound(); });
+document.getElementById('bMus').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); musicStep(); });
+musicLabel();
 document.getElementById('bMenu').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); onKey({ key: 'ContextMenu' }); });
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
 let idleT = 0;
@@ -1186,7 +1278,7 @@ function frame(now) {
   g.globalCompositeOperation = 'source-over';
   let veil = dark * .6;
   if (sceneT < 1.5 && !still) veil = Math.max(veil, 1 - sceneT / 1.5);                  // fade in on scene change
-  if (timerEnd) { const left = (timerEnd - now) / 1000; if (left < 60) veil = Math.max(veil, 1 - Math.max(0, left) / 60); if (left <= 0) { timerEnd = 0; timerMin = 0; if (master) master.gain.setTargetAtTime(0, ac.currentTime, 2); soundOn = false; if (WEB) document.getElementById('bSnd').textContent = '🔇 Sound off'; } }
+  if (timerEnd) { const left = (timerEnd - now) / 1000; if (left < 60) veil = Math.max(veil, 1 - Math.max(0, left) / 60); if (left <= 0) { timerEnd = 0; timerMin = 0; soundOn = false; applyVol(); if (WEB) document.getElementById('bSnd').textContent = '🔇 Sound off'; } }
   if (Math.abs(veil - lastVeil) > .01) { lastVeil = veil; veilEl.style.opacity = veil; }
 }
 requestAnimationFrame(frame);
