@@ -1,7 +1,8 @@
 # Calm Room
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
-![Platform: Android TV / projector](https://img.shields.io/badge/platform-Android%20TV%20%C2%B7%20projector-3ddc84)
+![Platform: Android TV / projector / web](https://img.shields.io/badge/platform-Android%20TV%20%C2%B7%20projector%20%C2%B7%20web-3ddc84)
+[![Website](https://img.shields.io/badge/website-calm--room--rw.vercel.app-000000)](https://calm-room-rw.vercel.app/)
 ![No Gradle](https://img.shields.io/badge/build-no%20Gradle-informational)
 [![Project page](https://img.shields.io/badge/project%20page-rohit--os.vercel.app-111819)](https://rohit-os.vercel.app/projects/calm-room/)
 
@@ -30,6 +31,19 @@ The full 40-second demo video (`calm-room-demo.mp4`) is attached to the [latest 
 ## Install
 
 Download `calm-room.apk` from [Releases](https://github.com/rohit-wadhwa/calm-room/releases) and sideload it on an Android TV or projector (Android 7+), for example with `adb install calm-room.apk`. The sky videos are not in the APK; see [Sky videos](#sky-videos).
+
+## Website
+
+**Open it: [calm-room-rw.vercel.app](https://calm-room-rw.vercel.app/)**
+
+The same `index.html` runs as a static site, full screen in a desktop browser or on an external monitor. Without the Android app it switches to browser mode: Sound, Menu and Full screen buttons in the top right corner (shown while the mouse moves), a Dim button, an About panel (I), the picture filling any screen shape, click the left or right half to change scene, click menu rows, and keyboard hints (arrows, Enter, Esc). Projector-only items (connect speaker, Bluetooth settings, opening the YouTube app) are hidden. Live sky cameras play through the YouTube IFrame API.
+
+What the site leaves out, and what it does instead:
+
+- **Sky videos** are not hosted yet, so the sky window draws its generated sky. To use real footage, upload the `sky-<weather>.mp4` files from `sky/out/` to a CDN folder and put its URL in the `calm-sky-base` meta tag in `index.html`.
+- **Sounds** (`media/sound`, Mixkit) are not uploaded: their licence does not clearly cover redistribution on a public site. The soft drawn pad keeps playing instead.
+
+Deploys: the Vercel project is connected to this repo (Vercel Git integration). Each pull request gets a preview and each push to `main` goes to production. `.vercelignore` is an allowlist, so only the page, its photos, `robots.txt`, `sitemap.xml` and `vercel.json` are uploaded; `media/sound` and `sky/` never leave this repo's working copy. `vercel.json` sets cache and security headers. On the website the sky window defaults to a wall window; the menu can switch it to a ceiling. Locally: `python3 -m http.server 8080` in this folder, then open http://localhost:8080 (on localhost the page uses `sky/out/` and `media/sound` if you built them).
 
 ## Build and install
 
@@ -79,7 +93,7 @@ Testing a live camera: `adb shell am start -S -n com.rw.calmroom/.MainActivity -
 
 Easiest first:
 
-1. **Website (Vercel):** the page already runs in a browser. Publish `index.html` and `media/` as a static site, so anyone can open Calm Room full screen on a laptop or an external monitor. Needs: mouse and keyboard hints, a fullscreen button, and the sky videos hosted somewhere (Vercel Blob or a CDN), since they are too big for the repo.
+1. **Website (Vercel):** browser mode is done (see [Website](#website)). Left: host the sky videos on a CDN, decide about sounds, and a production domain.
 2. **Chrome extension:** a new-tab page or a toolbar button that opens Calm Room full screen. Mostly packaging the website with a Manifest V3 `manifest.json`; live cameras need YouTube allowed in the extension's content security policy.
 3. **Android TV app on Google Play:** the APK already runs on Android TV. Needs a Leanback launcher banner check, a Play Console listing, a privacy policy and target SDK updates.
 4. **Fire TV and other TV stores:** later, if people ask.

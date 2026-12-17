@@ -1,0 +1,10 @@
+# The website is only the page and its photos. Everything else stays off Vercel:
+# the Android app and its keystore, the sky build scripts and videos, and the
+# Mixkit sounds in media/sound (their licence does not cover public hosting).
+/*
+!/index.html
+!/vercel.json
+!/robots.txt
+!/sitemap.xml
+!/media
+/media/sound
