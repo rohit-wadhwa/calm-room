@@ -95,6 +95,15 @@
   #start .web{display:none}
   html.web #start .web{display:inline}
   html.web #start .tv{display:none}
+  #about{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(2,3,10,.6)}
+  #about.on{display:flex}
+  #about .card{width:min(640px,86vw);background:rgba(8,10,24,.96);border:1px solid #3a4a9a;border-radius:16px;padding:26px 30px;color:#cfd8ff;font-size:16px;line-height:1.55;box-shadow:0 0 6vh rgba(60,80,255,.35)}
+  #about h2{margin:0 0 10px;font-weight:400;letter-spacing:.12em;color:#fff}
+  #about h2 small,#about li small{font-size:13px;opacity:.6;letter-spacing:0;margin-left:8px}
+  #about ul{padding-left:18px;margin:10px 0}
+  #about a{color:#9fb3ff}
+  #about .cr{font-size:13px;opacity:.6;margin-bottom:0}
+  #about .web{display:none} html.web #about .web{display:inline} html.web #about .tv{display:none}
   #start .lnk{margin-top:4vh;font-size:1.8vh;opacity:.55}
   html.web #start p.lnk{display:block}
   #start .lnk a{color:#cfd8ff}
@@ -110,12 +119,25 @@
 <div id="veil"></div>
 <div id="hud"></div>
 <div id="mute">sound off</div>
-<div id="ctl"><button id="bSnd" type="button" title="Sound on/off (M)">🔊 Sound on</button><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button></div>
+<div id="ctl"><button id="bDim" type="button" title="Dim the screen (B)">☾ Dim 0%</button><button id="bSnd" type="button" title="Sound on/off (M)">🔊 Sound on</button><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button><button id="bAbout" type="button" title="About (I)">ⓘ</button></div>
+<div id="about" role="dialog" aria-label="About Calm Room"><div class="card">
+  <h2>Calm Room <small>version <span id="ver"></span></small></h2>
+  <p>An ambient sky window for a monitor, TV or projector: weather, live sky cameras and NASA space photos. Free and open source (BSD-3).</p>
+  <p>Made by <b>Rohit Wadhwa</b>, Kharar, Punjab, India.</p>
+  <ul>
+    <li><a href="https://rohit-os.vercel.app/projects/calm-room/" target="_blank" rel="noopener">The story behind it</a> <small>rohit-os.vercel.app</small></li>
+    <li><a href="https://github.com/rohit-wadhwa/calm-room" target="_blank" rel="noopener">Source code and Android app</a> <small>github.com/rohit-wadhwa/calm-room</small></li>
+    <li><a href="https://buymeacoffee.com/rohit.wadhwa" target="_blank" rel="noopener">☕ Buy me a coffee</a> <small>buymeacoffee.com/rohit.wadhwa</small></li>
+    <li><a href="https://www.linkedin.com/in/rohit-wadhwa/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/rohit-wadhwa" target="_blank" rel="noopener">GitHub</a> · <a href="mailto:rohit.wadhwa52@gmail.com">rohit.wadhwa52@gmail.com</a></li>
+  </ul>
+  <p class="cr">Live cameras stream from YouTube; space photos from NASA. <span class="tv">Press any key to close.</span><span class="web">Click outside or press any key to close.</span></p>
+</div></div>
 <div id="start"><h1>CALM ROOM</h1>
-<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter: sound on/off &nbsp;·&nbsp; Enter twice: hold scene &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p>
+<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter: sound on/off &nbsp;·&nbsp; Enter twice: hold scene &nbsp;·&nbsp; B: dimmer &nbsp;·&nbsp; I: about &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p>
 <p class="web lnk"><a href="https://github.com/rohit-wadhwa/calm-room">Open source on GitHub</a> &nbsp;·&nbsp; <a href="https://rohit-os.vercel.app/projects/calm-room/">The story behind it</a> &nbsp;·&nbsp; <a href="https://github.com/rohit-wadhwa/calm-room/releases/latest">Android TV / projector app</a></p></div>
 <script>
 "use strict";
+const VERSION = '2.2';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
 const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
 if (WEB) document.documentElement.classList.add('web', 'pre');
 // ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
@@ -1058,9 +1080,10 @@ const MENU = [
   { t: 'Live from the Space Station', r: () => 'opens YouTube live', f: () => { closeMenu(); if (bridge) bridge.openYouTube('ISS live earth view'); else say('YouTube', 'only in the installed app'); } },
   { t: 'YouTube space videos', r: () => 'opens YouTube', f: () => { closeMenu(); if (bridge) bridge.openYouTube('4K space ambient no talking'); else say('YouTube', 'only in the installed app'); } },
   { t: 'Sound', r: () => soundOn ? 'on' : 'off', f: () => toggleSound() },
-  { t: 'Sleep timer', r: () => timerMin ? timerMin + ' min' : 'off', f: () => onKey({ key: 't' }) },
+  { t: 'Sleep timer', r: () => timerMin ? timerMin + ' min' : 'off', f: () => timerStep() },
   { t: 'Hold this scene', r: () => auto ? 'off' : 'on', f: () => toggleHold() },
-  { t: 'Dimmer', r: () => Math.round(dark * 100) + '%', f: () => onKey({ key: 'b' }) },
+  { t: 'Dimmer', r: () => Math.round(dark * 100) + '%', f: () => dimStep() },
+  { t: 'About Calm Room', r: () => 'version ' + VERSION, f: () => { closeMenu(); openAbout(); } },
   { t: 'Bluetooth settings', r: () => '', f: () => { closeMenu(); if (bridge) bridge.btSettings(); } },
 ];
 const item = t => MENU.find(x => x.t === t);
@@ -1069,7 +1092,7 @@ const TABS = [
   ['Sky', ['Window frame', 'Projector points at', 'Window style', 'Time of day', 'Show', 'Surprises', 'Weather order', 'Go to sky window']],
   ['Live', ['Choose a live camera', 'Next live camera', 'New NASA photos now', 'More sky cams on YouTube', 'Live from the Space Station', 'YouTube space videos']],
   ['Sound', ['Sound', 'Connect speaker', 'Bluetooth settings']],
-  ['Screen', ['Sleep timer', 'Hold this scene', 'Dimmer']],
+  ['Screen', ['Dimmer', 'Sleep timer', 'Hold this scene', 'About Calm Room']],
 ].map(([n, ts]) => ({ n, items: ts.map(item).filter(x => !(WEB && APP_ONLY.indexOf(x.t) >= 0)) }));
 function drawMenu() { const m = document.getElementById('menu'); m.style.display = menuOpen ? 'block' : 'none';
   if (!menuOpen) return; const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), tab = TABS[menuT];
@@ -1081,7 +1104,7 @@ function drawMenu() { const m = document.getElementById('menu'); m.style.display
     + tab.items.map((x, i) => `<div class="row${i === menuI ? ' sel' : ''}" data-i="${i}"><span>${esc(x.t)}</span><small>${esc(x.r())}</small></div>`).join('')
     + (WEB ? '<div class="hint">click, or ◀ ▶ tabs · ▲ ▼ choose · Enter select · Esc close</div>' : '<div class="hint">◀ ▶ tabs · ▲ ▼ choose · OK select · BACK close</div>'); }
 function closeMenu() { menuOpen = false; camPick = null; drawMenu(); }
-window.backPressed = () => { if (camPick) { camPick = null; drawMenu(); return true; } if (menuOpen) { closeMenu(); return true; } return false; };
+window.backPressed = () => { if (aboutOpen) { closeAbout(); return true; } if (camPick) { camPick = null; drawMenu(); return true; } if (menuOpen) { closeMenu(); return true; } return false; };
 // -- camera list: every live camera, sunrise and sunset first, then daytime, then night; OK watches the chosen one
 let camPick = null;
 function openCamPick() { const rank = { golden: 0, day: 1, night: 2 }, order = LIVE_CAMS.map((c, i) => i).sort((a, b) => rank[liveKind(LIVE_CAMS[a])] - rank[liveKind(LIVE_CAMS[b])]);
@@ -1091,7 +1114,12 @@ function camPickKey(k) { const n = camPick.order.length;
   else if (k === 'Enter') { liveI = camPick.order[camPick.sel]; closeMenu(); liveNext(0, true); return; }
   else if (k === 'ArrowLeft' || k === 'Escape') camPick = null;
   drawMenu(); }
+// -- about: who made it, version, links (links are clickable on the website; the TV shows the addresses)
+let aboutOpen = false;
+function openAbout() { aboutOpen = true; document.getElementById('ver').textContent = VERSION; document.getElementById('about').classList.add('on'); }
+function closeAbout() { aboutOpen = false; document.getElementById('about').classList.remove('on'); }
 function onKey(e) {
+  if (aboutOpen) { closeAbout(); return; }
   if (!began) { begin(); return; }
   if (e.key === 'Menu' || e.key === 'ContextMenu' || (!menuOpen && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) { menuOpen = !menuOpen; camPick = null; if (menuOpen && scenes[cur].sky) { menuT = 0; menuI = 0; } drawMenu(); return; }   // the projector's own MENU key is taken by the system, so up/down opens the menu
   if (e.key === 'Speaker') { connectSpeaker(); return; }
@@ -1109,15 +1137,19 @@ function onKey(e) {
     case 'm': case 'M': toggleSound(); break;
     case 'h': case 'H': toggleHold(); break;
     case 'f': case 'F': MENU[0].f(); break;
-    case 'b': case 'B': dark = (dark + .25) % 1; say('Dimmer', Math.round(dark * 100) + '%'); break;
-    case 't': case 'T': { const i = (timers.indexOf(timerMin) + 1) % timers.length; timerMin = timers[i]; timerEnd = timerMin ? performance.now() + timerMin * 60000 : 0;
-      say('Sleep timer', timerMin ? timerMin + ' minutes' : 'off'); break; }
+    case 'b': case 'B': dimStep(); break;
+    case 't': case 'T': timerStep(); break;
+    case 'i': case 'I': openAbout(); break;
   }
 }
+function dimStep() { dark = (dark + .25) % 1; say('Dimmer', Math.round(dark * 100) + '%'); if (WEB) document.getElementById('bDim').textContent = '☾ Dim ' + Math.round(dark * 100) + '%'; }
+function timerStep() { const i = (timers.indexOf(timerMin) + 1) % timers.length; timerMin = timers[i]; timerEnd = timerMin ? performance.now() + timerMin * 60000 : 0;
+  say('Sleep timer', timerMin ? timerMin + ' minutes' : 'off'); }
 addEventListener('keydown', onKey);
 window.remoteKey = k => onKey({ key: k });   // the Android app forwards remote buttons here
 document.addEventListener('click', e => { const t = e.target;
   if (t.closest && (t.closest('#ctl') || t.closest('#start'))) return;
+  if (aboutOpen) { if (!(t.closest && t.closest('#about .card'))) closeAbout(); return; }
   if (!began) { begin(); return; }
   if (menuOpen) { const r = t.closest && t.closest('#menu [data-t], #menu [data-i], #menu [data-c]');
     if (r) { if (r.dataset.t) { menuT = +r.dataset.t; menuI = 0; drawMenu(); }
@@ -1132,6 +1164,8 @@ function toggleFs() { const d = document, el = d.documentElement;
   const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => say('Full screen', 'not allowed here · press F11')); }
 function fsLabel() { document.getElementById('bFs').textContent = document.fullscreenElement || document.webkitFullscreenElement ? '✕ Exit full screen' : '⛶ Full screen'; }
 document.getElementById('bFs').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); else toggleFs(); });
+document.getElementById('bDim').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); dimStep(); });
+document.getElementById('bAbout').addEventListener('click', e => { e.stopPropagation(); if (aboutOpen) closeAbout(); else openAbout(); });
 document.getElementById('bSnd').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); toggleSound(); });
 document.getElementById('bMenu').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); onKey({ key: 'ContextMenu' }); });
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
