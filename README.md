@@ -31,6 +31,17 @@ The full 40-second demo video (`calm-room-demo.mp4`) is attached to the [latest 
 
 Download `calm-room.apk` from [Releases](https://github.com/rohit-wadhwa/calm-room/releases) and sideload it on an Android TV or projector (Android 7+), for example with `adb install calm-room.apk`. The sky videos are not in the APK; see [Sky videos](#sky-videos).
 
+## Website
+
+The same `index.html` runs as a static site, full screen in a desktop browser or on an external monitor. Without the Android app it switches to browser mode: a menu and full screen button in the top right corner (shown while the mouse moves), click the left or right half to change scene, click menu rows, and keyboard hints (arrows, Enter, Esc). Projector-only items (connect speaker, Bluetooth settings, opening the YouTube app) are hidden. Live sky cameras play through the YouTube IFrame API.
+
+What the site leaves out, and what it does instead:
+
+- **Sky videos** are not hosted yet, so the sky window draws its generated sky. To use real footage, upload the `sky-<weather>.mp4` files from `sky/out/` to a CDN folder and put its URL in the `calm-sky-base` meta tag in `index.html`.
+- **Sounds** (`media/sound`, Mixkit) are not uploaded: their licence does not clearly cover redistribution on a public site. The soft drawn pad keeps playing instead.
+
+`vercel.json` sets cache and security headers, and `.vercelignore` keeps everything but the page and its photos off Vercel. Locally: `python3 -m http.server 8080` in this folder, then open http://localhost:8080 (on localhost the page uses `sky/out/` and `media/sound` if you built them).
+
 ## Build and install
 
 ```bash
@@ -79,7 +90,7 @@ Testing a live camera: `adb shell am start -S -n com.rw.calmroom/.MainActivity -
 
 Easiest first:
 
-1. **Website (Vercel):** the page already runs in a browser. Publish `index.html` and `media/` as a static site, so anyone can open Calm Room full screen on a laptop or an external monitor. Needs: mouse and keyboard hints, a fullscreen button, and the sky videos hosted somewhere (Vercel Blob or a CDN), since they are too big for the repo.
+1. **Website (Vercel):** browser mode is done (see [Website](#website)). Left: host the sky videos on a CDN, decide about sounds, and a production domain.
 2. **Chrome extension:** a new-tab page or a toolbar button that opens Calm Room full screen. Mostly packaging the website with a Manifest V3 `manifest.json`; live cameras need YouTube allowed in the extension's content security policy.
 3. **Android TV app on Google Play:** the APK already runs on Android TV. Needs a Leanback launcher banner check, a Play Console listing, a privacy policy and target SDK updates.
 4. **Fire TV and other TV stores:** later, if people ask.

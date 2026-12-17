@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calm Room</title>
+<meta name="description" content="Calm Room: an ambient sky window with clouds, rain, thunder, live sky cameras and space scenes. Open it full screen.">
+<!-- Website: a CDN folder holding sky-<weather>.mp4 (built by sky/build_sky.py). Empty = drawn sky. -->
+<meta name="calm-sky-base" content="">
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none;font-family:system-ui,sans-serif}
   canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);height:min(56.25vw,100vh);display:block;background:#000}
@@ -57,6 +60,19 @@
   #start h1{font-weight:300;letter-spacing:.5em;font-size:6vh;margin:0 0 2vh}
   #start p{opacity:.65;font-size:2.4vh;line-height:1.7;margin:0}
   #start.gone{opacity:0;pointer-events:none}
+  /* browser (website) mode: no Android bridge. Mouse cursor and corner buttons appear while the mouse moves. */
+  html.web,html.web body{cursor:default}
+  html.web.idle,html.web.idle body,html.web.idle canvas{cursor:none}
+  #ctl{position:fixed;top:2.4vh;right:2vw;z-index:9;display:none;gap:1vh;transition:opacity .6s}
+  html.web #ctl{display:flex}
+  html.web.idle #ctl,html.web.pre #ctl{opacity:0;pointer-events:none}
+  #ctl button{font:500 15px/1 system-ui,sans-serif;color:#cfd8ff;background:rgba(8,10,24,.72);border:1px solid #3a4a9a;border-radius:10px;padding:10px 14px;cursor:pointer;letter-spacing:.04em}
+  #ctl button:hover,#ctl button:focus-visible{background:#2b3a8f;color:#fff;outline:none}
+  html.web #menu .row,html.web #menu .tab{cursor:pointer}
+  html.web #menu .row:hover{background:rgba(43,58,143,.55)}
+  #start .web{display:none}
+  html.web #start .web{display:inline}
+  html.web #start .tv{display:none}
 </style>
 </head>
 <body>
@@ -69,10 +85,13 @@
 <div id="veil"></div>
 <div id="hud"></div>
 <div id="mute">sound off</div>
+<div id="ctl"><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button></div>
 <div id="start"><h1>CALM ROOM</h1>
-<p>Sky window · clouds · rain · thunder · space · aurora<br>Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</p></div>
+<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter: sound on/off &nbsp;·&nbsp; Enter twice: hold scene &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p></div>
 <script>
 "use strict";
+const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
+if (WEB) document.documentElement.classList.add('web', 'pre');
 // ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const W = 640, H = 360, LEDGE = 356;            // LEDGE = moulding top: y 712 of 720, halved
@@ -392,7 +411,7 @@ let vidUrl = '', skyMissing = false;
 function skyFail() { loaded();                             // no sky video: draw the generated sky instead, say how to add the real one
   skyMissing = true; document.documentElement.classList.remove('vidmode'); document.documentElement.classList.remove('overlay'); vid.style.opacity = 0;
   if (vidUrl) { vid.pause(); if (window.Calm && window.Calm.videoStop) window.Calm.videoStop(); } vidUrl = ''; document.getElementById('photo').style.opacity = 0;
-  say('Sky video not on the projector', 'showing the generated sky · run sky/push.sh on the Mac', 6000);
+  if (!WEB) say('Sky video not on the projector', 'showing the generated sky · run sky/push.sh on the Mac', 6000);
 }
 function videoFail() { loaded();
   if (scenes[cur].sky) { skyFail(); return; }
@@ -437,9 +456,14 @@ let frameOn = true;
 // Where the projector shines. Ceiling: the picture is straight overhead, so the sky window behaves like a glass roof:
 // rain and snow come down toward you and land on the glass, birds walk on it, nothing piles on a sill.
 let ceil = true; try { ceil = localStorage.getItem('skyMount') !== 'wall'; } catch (e) {}
+// Website: sky footage comes from SKY_BASE (a CDN folder with sky-<weather>.mp4) when one is set in the meta tag
+// calm-sky-base; with none, a deployed site draws the generated sky and only a local run (run.sh) looks in sky/out/.
+const SKY_BASE = (function () { const m = document.querySelector('meta[name="calm-sky-base"]'), v = m && m.content.trim();
+  if (v) return v.replace(/\/?$/, '/');
+  return /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname) ? 'sky/out/' : ''; })();
 function skyUrl(name) {
   if (bridge && bridge.skyUrl) return bridge.skyUrl(name) || '';    // installed app: file in its own storage, '' if missing
-  return 'sky/out/sky-' + name + '.mp4';                            // browser on the Mac (run.sh)
+  return SKY_BASE ? SKY_BASE + 'sky-' + name + '.mp4' : '';         // browser: CDN, local sky/out, or none (generated sky)
 }
 // -- birds: small dark flocks crossing, seen from below
 const flocks = []; let nextFlock = 4;
@@ -579,7 +603,9 @@ function skyFrame() {
 // -- sound: real recordings. Beds loop with a 3 s crossfade between two players; thunder is one-shot.
 const SND = 'media/sound/';
 function Bed(file, gain) { this.e = [new Audio(SND + file), new Audio(SND + file)]; this.g = gain; this.i = 0; this.xf = false; this.on = false; this.k = 0;
-  for (const a of this.e) { a.preload = 'auto'; a.volume = 0; } }
+  for (const a of this.e) { a.preload = 'auto'; a.volume = 0; a.addEventListener('error', sndGone); } }
+let sndMissing = false;
+function sndGone() { if (!sndMissing) { sndMissing = true; applyVol(); } }   // no recordings here: keep the pad on
 Bed.prototype.tick = function (dt, want) {
   this.k = Math.max(0, Math.min(1, this.k + (want ? dt / 2 : -dt / 2)));          // 2 s fade when a scene starts or ends
   this.boost = Math.max(0, (this.boost || 0) - dt);
@@ -595,7 +621,7 @@ Bed.prototype.tick = function (dt, want) {
 };
 let beds = null;
 const THUNDER = ['1296', '1297', '1278', '1298', '1292', '1294'].map(n => SND + 'thunder-' + n + '.mp3');
-function thunder(loud) { if (!soundOn || !scenes[cur].sky) return; const a = new Audio(THUNDER[rnd() * THUNDER.length | 0]); a.volume = Math.min(1, .9 * vol * loud * 1.4); const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+function thunder(loud) { if (!soundOn || !scenes[cur].sky) return; if (sndMissing) return; const a = new Audio(THUNDER[rnd() * THUNDER.length | 0]); a.volume = Math.min(1, .9 * vol * loud * 1.4); const p = a.play(); if (p && p.catch) p.catch(() => {}); }
 function planeSound() {                          // distant jet: low filtered noise that swells and fades over ~30 s
   if (!ac || !soundOn) return; const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = rnd() * 2 - 1;
@@ -905,8 +931,22 @@ const liveClock = c => { const a = sunAlt(c), rising = sunAlt(c, Date.now() + 6e
   return 'live · ' + (a > -5 && a < 9 ? (rising ? 'sunrise there now' : 'sunset there now') : a >= 9 ? 'daytime there' : 'night there'); };
 function liveStart() { const c = LIVE_CAMS[liveI], b = window.Calm; livePlaying = false; liveOn = true; loading('Connecting to the live camera', c.n);
   if (b && b.liveStart) b.liveStart(c.id);
-  else { const el = document.getElementById('live'); el.innerHTML = `<iframe src="https://www.youtube.com/embed/${c.id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>`; el.style.display = 'block'; el.firstChild.addEventListener('load', () => setTimeout(loaded, 2500), { once: true }); } }
-function liveStop() { if (!liveOn) return; liveOn = false; loaded(); const b = window.Calm; if (b && b.liveStop) b.liveStop(); const el = document.getElementById('live'); el.innerHTML = ''; el.style.display = 'none'; }
+  else ytStart(c.id); }
+// -- browser: the YouTube IFrame API in a normal iframe, muted (browsers allow muted autoplay)
+let ytQ = null, ytTimer = 0;
+function ytApi(cb) { if (window.YT && window.YT.Player) { cb(); return; } if (ytQ) { ytQ.push(cb); return; } ytQ = [cb];
+  window.onYouTubeIframeAPIReady = () => { const q = ytQ; ytQ = null; q.forEach(f => f()); };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => { ytQ = null; s.remove(); if (liveOn) window.liveState('error api'); }; document.head.appendChild(s); }
+function ytStart(id) { const el = document.getElementById('live'), still = () => liveOn && LIVE_CAMS[liveI].id === id;
+  el.innerHTML = '<div id="ytp"></div>'; el.style.display = 'block';
+  clearTimeout(ytTimer); ytTimer = setTimeout(() => { if (still()) window.liveState('timeout'); }, 45000);
+  ytApi(() => { if (!still() || !document.getElementById('ytp')) return;
+    new window.YT.Player('ytp', { videoId: id, playerVars: { autoplay: 1, mute: 1, controls: 0, rel: 0, playsinline: 1, disablekb: 1, iv_load_policy: 3, modestbranding: 1, origin: location.origin },
+      events: { onReady: e => { e.target.mute(); e.target.playVideo(); },
+        onStateChange: e => { if (e.data === 1 && still()) window.liveState('playing'); },
+        onError: e => { if (still()) window.liveState('error ' + e.data); } } }); }); }
+function liveStop() { if (!liveOn) return; liveOn = false; loaded(); clearTimeout(ytTimer); const b = window.Calm; if (b && b.liveStop) b.liveStop(); const el = document.getElementById('live'); el.innerHTML = ''; el.style.display = 'none'; }
 function liveNext(d, byHand) { if (d) { liveSeen.push(liveI); if (liveSeen.length > 8) liveSeen.shift(); liveI = liveBest(); }
   if (scenes[cur].sky === 'live') liveStart(); else if (byHand) go(scenes.findIndex(x => x.sky === 'live') - cur); }
 window.liveState = st => { if (!liveOn) return;
@@ -940,7 +980,7 @@ function startAudio() {
     o.connect(gn); gn.connect(master); gn.connect(delay); o.start(); l.start();
   });
 }
-const applyVol = () => { if (master) master.gain.setTargetAtTime(soundOn && (!scenes[cur].sky || scenes[cur].pad) ? .14 * vol : 0, ac.currentTime, 1.5); };   // the pad rests while the sky plays real sounds
+const applyVol = () => { if (master) master.gain.setTargetAtTime(soundOn && (!scenes[cur].sky || scenes[cur].pad || sndMissing) ? .14 * vol : 0, ac.currentTime, 1.5); };   // the pad rests while the sky plays real sounds
 
 // ---- state / controls
 const veilEl = document.getElementById('veil'); let lastVeil = 0;
@@ -968,9 +1008,9 @@ let skyOnly = false; try { skyOnly = localStorage.getItem('skyOnly') === '1'; } 
 function go(d) { cur = (cur + d + scenes.length) % scenes.length;
   if (skyOnly && d) { const st = d > 0 ? 1 : -1; for (let k = 0; k < scenes.length && !scenes[cur].sky; k++) cur = (cur + st + scenes.length) % scenes.length; }   // stay inside the sky window
   sceneT = 0; sceneLen = (scenes[cur].len || 75) * (scenes[cur].sky ? .55 + rnd() * .9 : 1); nextSur = 15 + rnd() * 25; sur.length = 0; snowCover = 0; snowLedge = 0; syncPhoto(); applyVol(); say(scenes[cur].name, `${cur + 1} / ${scenes.length}${auto ? ' · auto' : ' · held'}`); }
-function begin() { if (began) return; began = true; document.getElementById('start').classList.add('gone'); startAudio(); applyVol();
+function begin() { if (began) return; began = true; document.getElementById('start').classList.add('gone'); document.documentElement.classList.remove('pre'); startAudio(); applyVol();
   { const m = /cam=(\d+)/.exec(location.hash); if (m) { liveI = +m[1] % LIVE_CAMS.length; setTimeout(() => go(scenes.findIndex(x => x.sky === 'live') - cur), 300); } }   // testing hook, see MainActivity
-  const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); syncPhoto(); dailyNasa(); say(scenes[cur].name, '◀ ▶ change · ▲ ▼ menu · OK sound', 7000); }
+  const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); syncPhoto(); dailyNasa(); say(scenes[cur].name, WEB ? '◀ ▶ or click: change · ▲ ▼ or ☰: menu · Enter: sound' : '◀ ▶ change · ▲ ▼ menu · OK sound', 7000); }
 const bridge = window.Calm || null;                 // provided by the Android app; absent in a plain browser
 window.toast = (m, sub) => say(m, sub || '', 5000);
 function connectSpeaker() { if (bridge) { say('Speaker', 'connecting…', 4000); bridge.connectSpeaker(); } else say('Speaker', 'only in the installed app'); }
@@ -998,21 +1038,22 @@ const MENU = [
   { t: 'Bluetooth settings', r: () => '', f: () => { closeMenu(); if (bridge) bridge.btSettings(); } },
 ];
 const item = t => MENU.find(x => x.t === t);
+const APP_ONLY = ['Connect speaker', 'Bluetooth settings', 'More sky cams on YouTube', 'Live from the Space Station', 'YouTube space videos'];   // need the Android app
 const TABS = [
   ['Sky', ['Window frame', 'Projector points at', 'Window style', 'Time of day', 'Show', 'Surprises', 'Weather order', 'Go to sky window']],
   ['Live', ['Choose a live camera', 'Next live camera', 'New NASA photos now', 'More sky cams on YouTube', 'Live from the Space Station', 'YouTube space videos']],
   ['Sound', ['Sound', 'Connect speaker', 'Bluetooth settings']],
   ['Screen', ['Sleep timer', 'Hold this scene', 'Dimmer']],
-].map(([n, ts]) => ({ n, items: ts.map(item) }));
+].map(([n, ts]) => ({ n, items: ts.map(item).filter(x => !(WEB && APP_ONLY.indexOf(x.t) >= 0)) }));
 function drawMenu() { const m = document.getElementById('menu'); m.style.display = menuOpen ? 'block' : 'none';
   if (!menuOpen) return; const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), tab = TABS[menuT];
   if (camPick) { const o = camPick.order, top = Math.min(Math.max(0, camPick.sel - 3), Math.max(0, o.length - 7));
     m.innerHTML = `<div class="tabs"><div class="tab on">Live cameras · ${camPick.sel + 1} of ${o.length}</div></div>`
-      + o.slice(top, top + 7).map((ci, j) => { const c = LIVE_CAMS[ci]; return `<div class="row${top + j === camPick.sel ? ' sel' : ''}"><span>${ci === liveI ? '● ' : ''}${esc(c.n.split(' · ')[0])}</span><small>${esc(liveClock(c).replace(/^live · /, ''))}</small></div>`; }).join('')
-      + '<div class="hint">▲ ▼ choose · OK watch · ◀ or BACK return</div>'; return; }
-  m.innerHTML = '<div class="tabs">' + TABS.map((x, i) => `<div class="tab${i === menuT ? ' on' : ''}">${x.n}</div>`).join('') + '</div>'
-    + tab.items.map((x, i) => `<div class="row${i === menuI ? ' sel' : ''}"><span>${esc(x.t)}</span><small>${esc(x.r())}</small></div>`).join('')
-    + '<div class="hint">◀ ▶ tabs · ▲ ▼ choose · OK select · BACK close</div>'; }
+      + o.slice(top, top + 7).map((ci, j) => { const c = LIVE_CAMS[ci]; return `<div class="row${top + j === camPick.sel ? ' sel' : ''}" data-c="${top + j}"><span>${ci === liveI ? '● ' : ''}${esc(c.n.split(' · ')[0])}</span><small>${esc(liveClock(c).replace(/^live · /, ''))}</small></div>`; }).join('')
+      + (WEB ? '<div class="hint">click a camera, or ▲ ▼ choose · Enter watch · ◀ or Esc return</div>' : '<div class="hint">▲ ▼ choose · OK watch · ◀ or BACK return</div>'); return; }
+  m.innerHTML = '<div class="tabs">' + TABS.map((x, i) => `<div class="tab${i === menuT ? ' on' : ''}" data-t="${i}">${x.n}</div>`).join('') + '</div>'
+    + tab.items.map((x, i) => `<div class="row${i === menuI ? ' sel' : ''}" data-i="${i}"><span>${esc(x.t)}</span><small>${esc(x.r())}</small></div>`).join('')
+    + (WEB ? '<div class="hint">click, or ◀ ▶ tabs · ▲ ▼ choose · Enter select · Esc close</div>' : '<div class="hint">◀ ▶ tabs · ▲ ▼ choose · OK select · BACK close</div>'); }
 function closeMenu() { menuOpen = false; camPick = null; drawMenu(); }
 window.backPressed = () => { if (camPick) { camPick = null; drawMenu(); return true; } if (menuOpen) { closeMenu(); return true; } return false; };
 // -- camera list: every live camera, sunrise and sunset first, then daytime, then night; OK watches the chosen one
@@ -1049,8 +1090,27 @@ function onKey(e) {
 }
 addEventListener('keydown', onKey);
 window.remoteKey = k => onKey({ key: k });   // the Android app forwards remote buttons here
-cv.addEventListener('click', e => { if (!began) { begin(); return; } go(e.clientX > innerWidth / 2 ? 1 : -1); });
+document.addEventListener('click', e => { const t = e.target;
+  if (t.closest && (t.closest('#ctl') || t.closest('#start'))) return;
+  if (!began) { begin(); return; }
+  if (menuOpen) { const r = t.closest && t.closest('#menu [data-t], #menu [data-i], #menu [data-c]');
+    if (r) { if (r.dataset.t) { menuT = +r.dataset.t; menuI = 0; drawMenu(); }
+      else if (r.dataset.i) { menuI = +r.dataset.i; drawMenu(); TABS[menuT].items[menuI].f(); drawMenu(); }
+      else { camPick.sel = +r.dataset.c; camPickKey('Enter'); } return; }
+    if (!(t.closest && t.closest('#menu'))) closeMenu(); return; }
+  go(e.clientX > innerWidth / 2 ? 1 : -1); });
 document.getElementById('start').addEventListener('click', begin);
+// -- website controls: menu and full screen buttons, shown while the mouse moves
+function toggleFs() { const d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => say('Full screen', 'not allowed here · press F11')); }
+function fsLabel() { document.getElementById('bFs').textContent = document.fullscreenElement || document.webkitFullscreenElement ? '✕ Exit full screen' : '⛶ Full screen'; }
+document.getElementById('bFs').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); else toggleFs(); });
+document.getElementById('bMenu').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); onKey({ key: 'ContextMenu' }); });
+document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+let idleT = 0;
+function wake() { const h = document.documentElement; h.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => h.classList.add('idle'), 3000); }
+if (WEB) { addEventListener('mousemove', wake); wake(); }
 
 // ---- main loop (capped ~30 fps: plenty for slow visuals and kind to a 1 GB projector)
 function frame(now) {
