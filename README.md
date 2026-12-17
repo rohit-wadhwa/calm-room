@@ -33,7 +33,7 @@ Download `calm-room.apk` from [Releases](https://github.com/rohit-wadhwa/calm-ro
 
 ## Website
 
-The same `index.html` runs as a static site, full screen in a desktop browser or on an external monitor. Without the Android app it switches to browser mode: a menu and full screen button in the top right corner (shown while the mouse moves), click the left or right half to change scene, click menu rows, and keyboard hints (arrows, Enter, Esc). Projector-only items (connect speaker, Bluetooth settings, opening the YouTube app) are hidden. Live sky cameras play through the YouTube IFrame API.
+The same `index.html` runs as a static site, full screen in a desktop browser or on an external monitor. Without the Android app it switches to browser mode: Sound, Menu and Full screen buttons in the top right corner (shown while the mouse moves), the picture filling any screen shape, click the left or right half to change scene, click menu rows, and keyboard hints (arrows, Enter, Esc). Projector-only items (connect speaker, Bluetooth settings, opening the YouTube app) are hidden. Live sky cameras play through the YouTube IFrame API.
 
 What the site leaves out, and what it does instead:
 

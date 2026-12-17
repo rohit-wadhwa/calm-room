@@ -62,6 +62,8 @@
   #start.gone{opacity:0;pointer-events:none}
   /* browser (website) mode: no Android bridge. Mouse cursor and corner buttons appear while the mouse moves. */
   html.web,html.web body{cursor:default}
+  /* fill any screen shape: crop the 16:9 picture instead of letterboxing it, so no sky shows around the window */
+  html.web canvas{width:max(100vw,177.78vh);height:max(56.25vw,100vh)}
   html.web.idle,html.web.idle body,html.web.idle canvas{cursor:none}
   #ctl{position:fixed;top:2.4vh;right:2vw;z-index:9;display:none;gap:1vh;transition:opacity .6s}
   html.web #ctl{display:flex}
@@ -85,7 +87,7 @@
 <div id="veil"></div>
 <div id="hud"></div>
 <div id="mute">sound off</div>
-<div id="ctl"><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button></div>
+<div id="ctl"><button id="bSnd" type="button" title="Sound on/off (M)">🔊 Sound on</button><button id="bMenu" type="button" title="Menu (▲ or ▼)">☰ Menu</button><button id="bFs" type="button" title="Full screen">⛶ Full screen</button></div>
 <div id="start"><h1>CALM ROOM</h1>
 <p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter: sound on/off &nbsp;·&nbsp; Enter twice: hold scene &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p></div>
 <script>
@@ -988,7 +990,7 @@ let cur = 0, auto = true, sceneT = 0, last = 0, dark = 0, timerMin = 0, timerEnd
 const timers = [0, 15, 30, 60];
 function say(main, sub = '', ms = 2600) { hud.textContent = main; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; hud.appendChild(sm); } hud.classList.add('on'); clearTimeout(hudTimer); hudTimer = setTimeout(() => hud.classList.remove('on'), ms); }
 let okTimer = 0;
-function toggleSound() { soundOn = !soundOn; applyVol(); document.getElementById('mute').style.opacity = soundOn ? 0 : .55; say(soundOn ? 'Sound on' : 'Sound off'); }
+function toggleSound() { soundOn = !soundOn; applyVol(); if (WEB) document.getElementById('bSnd').textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off'; document.getElementById('mute').style.opacity = soundOn ? 0 : .55; say(soundOn ? 'Sound on' : 'Sound off'); }
 function toggleHold() { auto = !auto; say(auto ? 'Auto change on' : 'Scene held'); }
 window.resyncScene = () => { if (began) { vidUrl = ''; syncPhoto(); } };   // the app stopped the native player while away   // called by the app when it returns to the foreground
 function syncPhoto() { const sc = scenes[cur], isLive = sc.sky === 'live', skyUrlNow = sc.sky && sc.sky !== 'made' && !isLive ? skyUrl(sc.sky) : '', on = !!(sc.photo || sc.video || skyUrlNow);
@@ -1106,6 +1108,7 @@ function toggleFs() { const d = document, el = d.documentElement;
   const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => say('Full screen', 'not allowed here · press F11')); }
 function fsLabel() { document.getElementById('bFs').textContent = document.fullscreenElement || document.webkitFullscreenElement ? '✕ Exit full screen' : '⛶ Full screen'; }
 document.getElementById('bFs').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); else toggleFs(); });
+document.getElementById('bSnd').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); toggleSound(); });
 document.getElementById('bMenu').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); onKey({ key: 'ContextMenu' }); });
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
 let idleT = 0;
@@ -1125,7 +1128,7 @@ function frame(now) {
   g.globalCompositeOperation = 'source-over';
   let veil = dark * .6;
   if (sceneT < 1.5 && !still) veil = Math.max(veil, 1 - sceneT / 1.5);                  // fade in on scene change
-  if (timerEnd) { const left = (timerEnd - now) / 1000; if (left < 60) veil = Math.max(veil, 1 - Math.max(0, left) / 60); if (left <= 0) { timerEnd = 0; timerMin = 0; if (master) master.gain.setTargetAtTime(0, ac.currentTime, 2); soundOn = false; } }
+  if (timerEnd) { const left = (timerEnd - now) / 1000; if (left < 60) veil = Math.max(veil, 1 - Math.max(0, left) / 60); if (left <= 0) { timerEnd = 0; timerMin = 0; if (master) master.gain.setTargetAtTime(0, ac.currentTime, 2); soundOn = false; if (WEB) document.getElementById('bSnd').textContent = '🔇 Sound off'; } }
   if (Math.abs(veil - lastVeil) > .01) { lastVeil = veil; veilEl.style.opacity = veil; }
 }
 requestAnimationFrame(frame);
