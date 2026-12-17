@@ -87,6 +87,8 @@ Without the videos the app draws a stand-in for each weather.
 | Hold OK | connect the paired speaker |
 | Back | close the menu, or exit |
 
+**Music.** Menu → Sound → Music picks a station: Off, Lofi, Piano, Space or Bells (on the website also the ♪ Music button or M; S toggles sound). It is off by default and remembered. Every station is synthesised live in the page with Web Audio, so there are no music files and nothing to license; it plays under the rain and stops with Sound off and the sleep timer.
+
 Testing a live camera: `adb shell am start -S -n com.rw.calmroom/.MainActivity --es cam 7` opens straight on camera 7 of `LIVE_CAMS`.
 
 ## Roadmap
@@ -107,6 +109,7 @@ Ideas, new live cameras and fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTIN
 - **Weather footage and sound effects:** [Mixkit](https://mixkit.co), under the [Mixkit free licences](https://mixkit.co/license/). They are downloaded by the scripts in `sky/` and are not part of this repository.
 - **Space photos and the Earth-from-orbit video:** [NASA](https://images.nasa.gov) (with ESA, STScI and JPL for the Hubble, Webb and Juno images). NASA material is not copyrighted; see [NASA's media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). NASA does not endorse this app.
 - **Live sky cameras:** the owners of each public YouTube stream listed in `LIVE_CAMS`. The app only embeds them with YouTube's own player; all rights stay with the stream owners.
+- **Music:** generated in `index.html` (Web Audio). The Bells station plays the public-domain tunes *Silent Night* (Franz Gruber, 1818) and *Jingle Bells* (James Lord Pierpont, 1857) on its own music-box voice.
 - **Sun position:** a standard approximate solar-position formula, so the app can show cameras where the sun is rising or setting.
 
 ## Support
