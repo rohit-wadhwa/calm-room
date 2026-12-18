@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
         video = new VideoView(this);
         video.setVisibility(View.GONE);
         video.setFocusable(false);
+        if (android.os.Build.VERSION.SDK_INT >= 26) video.setAudioFocusRequest(android.media.AudioManager.AUDIOFOCUS_NONE);   // the muted sky video must not take audio focus: that paused the page's sounds on every scene change
         root.addView(video, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         this.root = root;
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
