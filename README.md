@@ -76,7 +76,7 @@ Without the videos the app draws a stand-in for each weather.
 - **Surprises** that change with the weather (kites, geese, meteors, the Space Station, lanterns and more). Menu: often, normal, rare or off.
 - **Space scenes:** NASA photos in `media/` (public domain), newest Space Station photos fetched daily, and an Earth-from-orbit video.
 - **Twinkling Stars:** a still night sky with the Milky Way, where each star slowly brightens and fades on its own cycle, and a shooting star now and then. Drawn in the page and kept cheap for the projector.
-- **Light mode** (on by default in the app, menu: Screen): sky scenes show only the video and the window, with no birds or raindrops drawn on top, and drawn scenes run at 15 frames a second. It keeps the projector cooler and quieter. Turn it off for all the effects.
+- **Light mode** (on by default in the app, menu: Screen): sky scenes show only the video and the window, with no birds or raindrops drawn on top, and drawn scenes run at 8 frames a second. It keeps the projector cooler and quieter. Separately, the app follows Android's thermal status: from the first warning level (75 °C on the Beem 440) drawn scenes slow to 4 frames a second, and at the throttling level (85 °C) everything slows to 1 frame a second and the music pauses until the projector cools. Turn it off for all the effects.
 
 ## Remote
 

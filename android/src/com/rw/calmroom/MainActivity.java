@@ -126,6 +126,12 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void liveStart(final String videoId) { runOnUiThread(() -> startLive(videoId)); }
         @JavascriptInterface public void liveStop() { runOnUiThread(MainActivity.this::stopLive); }
+        /** Android's thermal status (0 none, 1 light, 2 moderate, 3 severe...): the page slows down while the projector throttles. */
+        @JavascriptInterface public int thermal() {
+            if (android.os.Build.VERSION.SDK_INT < 29) return 0;
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            return pm == null ? 0 : pm.getCurrentThermalStatus();
+        }
         @JavascriptInterface public void btSettings() { runOnUiThread(MainActivity.this::openBluetoothSettings); }
         @JavascriptInterface public void openYouTube(final String query) {
             runOnUiThread(() -> {
