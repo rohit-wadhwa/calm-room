@@ -154,7 +154,7 @@
 <p class="web lnk"><a href="https://github.com/rohit-wadhwa/calm-room">Open source on GitHub</a> &nbsp;·&nbsp; <a href="https://rohit-os.vercel.app/projects/calm-room/">The story behind it</a> &nbsp;·&nbsp; <a href="https://github.com/rohit-wadhwa/calm-room/releases/latest">Android TV / projector app</a></p></div>
 <script>
 "use strict";
-const VERSION = '2.7';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
+const VERSION = '2.8';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
 const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
 if (WEB) document.documentElement.classList.add('web', 'pre');
 // ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
@@ -710,7 +710,7 @@ function sndGone() { if (!sndMissing) { sndMissing = true; applyVol(); } }   // 
 Bed.prototype.tick = function (dt, want) {
   this.k = Math.max(0, Math.min(1, this.k + (want ? dt / 2 : -dt / 2)));          // 2 s fade when a scene starts or ends
   this.boost = Math.max(0, (this.boost || 0) - dt);
-  const a = this.e[this.i], b = this.e[1 - this.i], lv = Math.min(1, this.g * (this.boost > 0 ? 1.8 : 1) * vol * (soundOn ? 1 : 0) * this.k);
+  const a = this.e[this.i], b = this.e[1 - this.i], lv = Math.min(1, this.g * (this.boost > 0 ? 1.8 : 1) * vol * (soundOn ? 1 : 0) * (musicI ? .5 : 1) * this.k);   // half level under music
   if (this.k > 0 && !this.on) { this.on = true; const p = a.play(); if (p && p.catch) p.catch(() => {}); }
   if (this.k === 0 && this.on) { this.on = false; a.pause(); b.pause(); this.xf = false; return; }
   if (!this.on) return;
@@ -736,7 +736,7 @@ function skySound(dt) {
   if (!began) return;
   if (!beds) beds = { birds: new Bed('birds.mp3', .55), birds2: new Bed('birds2.mp3', .35), breeze: new Bed('breeze.mp3', .45), wind: new Bed('wind.mp3', .5),
     rain: new Bed('rain.mp3', .8), glass: new Bed('glass.mp3', .45) };
-  if (!beds.blizzard) Object.assign(beds, { blizzard: new Bed('blizzard.mp3', .4), crickets: new Bed('crickets.mp3', .45), crickets2: new Bed('crickets2.mp3', .4) });
+  if (!beds.blizzard) Object.assign(beds, { blizzard: new Bed('blizzard.mp3', .4), crickets: new Bed('crickets.mp3', .18), crickets2: new Bed('crickets2.mp3', .16) });   // quiet: their 4 kHz chirps sound like crackling on small speakers
   const sk = scenes[cur].sky, mixes = { clear: ['birds', 'wind'], cloudy: ['breeze', 'wind'], rain: ['rain', 'glass'], storm: ['rain', 'glass', 'wind'], made: ['birds2', 'wind'],
     snow: ['blizzard', 'wind'], fog: ['breeze', 'birds2'], night: ['crickets2'], aurora: ['crickets', 'wind'], live: ['breeze'] };
   if (sk === 'live') {                       // a live camera where it is dark gets night sounds, not the birdsong in the breeze recording
