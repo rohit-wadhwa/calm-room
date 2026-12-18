@@ -85,11 +85,19 @@
   /* fill any screen shape: crop the 16:9 picture instead of letterboxing it, so no sky shows around the window */
   html.web canvas{width:max(100vw,177.78vh);height:max(56.25vw,100vh)}
   html.web.idle,html.web.idle body,html.web.idle canvas{cursor:none}
-  #ctl{position:fixed;top:2.4vh;right:2vw;z-index:9;display:none;gap:1vh;transition:opacity .6s}
+  #ctl{position:fixed;top:2.4vh;right:2vw;z-index:9;display:none;transition:opacity .6s}
+  #ctl button+button{margin-left:1vh}   /* margins, not flex gap: the projector's Chrome 83 has no flex gap */
   html.web #ctl{display:flex}
   html.web.idle #ctl,html.web.pre #ctl{opacity:0;pointer-events:none}
   #ctl button{font:500 15px/1 system-ui,sans-serif;color:#cfd8ff;background:rgba(8,10,24,.72);border:1px solid #3a4a9a;border-radius:10px;padding:10px 14px;cursor:pointer;letter-spacing:.04em}
   #ctl button:hover,#ctl button:focus-visible{background:#2b3a8f;color:#fff;outline:none}
+  html:not(.web) #bFs{display:none}
+  html.mouse #ctl{display:flex}
+  html.mouse.idle #ctl{opacity:0;pointer-events:none}
+  html.qb #ctl{display:flex;top:4vh;left:0;right:0;justify-content:center;opacity:1!important;pointer-events:auto!important}
+  html.qb #ctl button+button{margin-left:2.2vh}
+  html.qb #ctl button{white-space:nowrap;font-size:3.2vh;padding:1.8vh 2.6vh;border-radius:1.4vh}
+  html.qb #ctl button.on{background:#2b3a8f;color:#fff;border-color:#9fb3ff;box-shadow:0 0 2.4vh rgba(90,120,255,.75)}
   html.web #menu .row,html.web #menu .tab{cursor:pointer}
   html.web #menu .row:hover{background:rgba(43,58,143,.55)}
   #start .web{display:none}
@@ -103,6 +111,13 @@
   #about ul{padding-left:18px;margin:10px 0}
   #about a{color:#9fb3ff}
   #about .cr{font-size:13px;opacity:.6;margin-bottom:0}
+  #about .qr{display:flex;align-items:flex-end;margin:12px 0 4px}
+  #about .qr figure+figure{margin-left:28px}
+  #about .qr p{margin-left:28px!important}
+  #about .qr figure{margin:0;text-align:center;font-size:13px;opacity:.85}
+  #about .qr img{display:block;width:118px;height:118px;border-radius:6px;margin-bottom:6px}
+  #about .qr p{margin:0;font-size:13px;opacity:.6}
+  html:not(.web) #about ul{display:none}
   #about .web{display:none} html.web #about .web{display:inline} html.web #about .tv{display:none}
   #start .lnk{margin-top:4vh;font-size:1.8vh;opacity:.55}
   html.web #start p.lnk{display:block}
@@ -130,14 +145,15 @@
     <li><a href="https://buymeacoffee.com/rohit.wadhwa" target="_blank" rel="noopener">☕ Buy me a coffee</a> <small>buymeacoffee.com/rohit.wadhwa</small></li>
     <li><a href="https://www.linkedin.com/in/rohit-wadhwa/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/rohit-wadhwa" target="_blank" rel="noopener">GitHub</a> · <a href="mailto:rohit.wadhwa52@gmail.com">rohit.wadhwa52@gmail.com</a></li>
   </ul>
+  <div class="qr tv"><figure><img src="media/qr-project.png" alt="QR code: project page">Story and source</figure><figure><img src="media/qr-coffee.png" alt="QR code: Buy me a coffee">☕ Buy me a coffee</figure><p>Point your phone camera at a code.</p></div>
   <p class="cr">Live cameras stream from YouTube, and the space photos come from NASA. The music is generated in the page as it plays; the carols are old public-domain tunes. <span class="tv">Press any key to close.</span><span class="web">Click outside or press any key to close.</span></p>
 </div></div>
 <div id="start"><h1>CALM ROOM</h1>
-<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ or ▼ menu &nbsp;·&nbsp; OK sound on/off<br>OK twice hold scene &nbsp;·&nbsp; hold OK connect speaker</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter or S: sound &nbsp;·&nbsp; M: music &nbsp;·&nbsp; Enter twice: hold scene<br>B: dimmer &nbsp;·&nbsp; I: about &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p>
+<p>Sky window · clouds · rain · thunder · space · aurora<br><span class="tv">Press OK / Enter / tap to begin<br>◀ ▶ change scene &nbsp;·&nbsp; ▲ quick controls &nbsp;·&nbsp; ▼ menu<br>OK sound on/off &nbsp;·&nbsp; OK twice hold scene<br>hold OK connect speaker &nbsp;·&nbsp; ▶❚❚ next music</span><span class="web">Click or press Enter to begin, full screen<br>◀ ▶ or click left / right side: change scene &nbsp;·&nbsp; ▲ ▼ or ☰: menu<br>Enter or S: sound &nbsp;·&nbsp; M: music &nbsp;·&nbsp; Enter twice: hold scene<br>B: dimmer &nbsp;·&nbsp; I: about &nbsp;·&nbsp; Esc: close menu or leave full screen</span></p>
 <p class="web lnk"><a href="https://github.com/rohit-wadhwa/calm-room">Open source on GitHub</a> &nbsp;·&nbsp; <a href="https://rohit-os.vercel.app/projects/calm-room/">The story behind it</a> &nbsp;·&nbsp; <a href="https://github.com/rohit-wadhwa/calm-room/releases/latest">Android TV / projector app</a></p></div>
 <script>
 "use strict";
-const VERSION = '2.3';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
+const VERSION = '2.4';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
 const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
 if (WEB) document.documentElement.classList.add('web', 'pre');
 // ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
@@ -745,11 +761,11 @@ function drawFog(dt) { for (const w of wisps) { w.x += w.v * dt; if (w.x - w.r >
 const sur = []; let nextSur = 18, lastSur = '';
 const SUR_LEVELS = [['often', 12, 30], ['normal', 20, 60], ['rare', 60, 150], ['off', 0, 0]];   // name, min and random extra seconds between surprises
 let surLevel = 1; try { surLevel = Math.max(0, Math.min(3, +(localStorage.getItem('skySur') || 1))); } catch (e) {}
-const SUR_SETS = { clear: ['balloon', 'kite', 'butterfly', 'geese', 'heli', 'leaf', 'perch', 'paper', 'rainbow', 'balloons'], made: ['balloon', 'kite', 'butterfly', 'geese', 'perch', 'paper', 'heli'],
-  cloudy: ['geese', 'leaf', 'perch', 'balloon', 'heli', 'kite', 'paper'], rain: ['drops', 'perch', 'rainbow', 'drops', 'leaf'], storm: ['bolt', 'bolt', 'drops', 'bolt'],
+const SUR_SETS = { clear: ['kite', 'butterfly', 'geese', 'heli', 'leaf', 'perch', 'paper', 'rainbow'], made: ['kite', 'butterfly', 'geese', 'perch', 'paper', 'heli'],
+  cloudy: ['geese', 'leaf', 'perch', 'heli', 'kite', 'paper'], rain: ['drops', 'perch', 'rainbow', 'drops', 'leaf'], storm: ['bolt', 'bolt', 'drops', 'bolt'],
   snow: ['crystal', 'robin', 'gust', 'crystal', 'geese'], fog: ['beams', 'geese', 'owl', 'beams'], night: ['meteor', 'shower', 'satellite', 'iss', 'lanterns', 'owl', 'meteor'], aurora: ['meteor', 'satellite', 'lanterns', 'owl', 'iss'] };
 const pick = a => a[rnd() * a.length | 0];
-function noiseBurst(freq, q, dur, peak, lfo) {   // small synthesized sounds for surprises (balloon burner, helicopter)
+function noiseBurst(freq, q, dur, peak, lfo) {   // small synthesized sounds for surprises (helicopter)
   if (!ac || !soundOn) return; const len = ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = rnd() * 2 - 1;
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain(), now = ac.currentTime; src.buffer = buf; src.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
   gn.gain.setValueAtTime(0, now); gn.gain.linearRampToValueAtTime(peak * vol, now + dur * .3); gn.gain.linearRampToValueAtTime(0, now + dur);
@@ -762,12 +778,6 @@ function across(speed) { const a = rnd() * TAU; return { x: W / 2 - Math.cos(a) 
 function makeSurprise(k) {
   const P = (o, draw) => Object.assign({ t: 0, d: 60, draw }, o);
   switch (k) {
-    case 'balloon': case 'balloons': { const n = k === 'balloons' ? 3 : 1, cols = [['#e8452c', '#f6c33b'], ['#2f6fd6', '#f2f2f2'], ['#3cae5a', '#f6c33b'], ['#8a3fc9', '#f08a24']];
-      const bs = Array.from({ length: n }, (_, i) => Object.assign(across(7 + rnd() * 4), { r: 10 + rnd() * 10, c: pick(cols), off: i * 40 }));
-      return P({ d: 75 }, function (s) { for (const b of bs) { const x = b.x + b.vx * s.t - b.off, y = b.y + b.vy * s.t + Math.sin(s.t * .3 + b.off) * 6, r = b.r * (1 + s.t / 200);
-        for (let w = 0; w < 10; w++) { g.fillStyle = b.c[w % 2]; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, w / 10 * TAU, (w + 1) / 10 * TAU); g.fill(); }   // seen from below: a striped disc
-        const burn = (s.t + b.off) % 9 < .6; if (burn) { g.fillStyle = 'rgba(255,170,60,.9)'; g.beginPath(); g.arc(x, y, r * .25, 0, TAU); g.fill(); if (b === bs[0] && (s.t % 9) < dt0) noiseBurst(900, .6, 1.2, .25); }
-        g.fillStyle = 'rgba(40,28,16,.95)'; g.fillRect(x - r * .14, y - r * .14, r * .28, r * .28); } }); }
     case 'kite': { const x0 = 120 + rnd() * 400, y0 = 80 + rnd() * 160, c = pick(['#e8452c', '#2f6fd6', '#f6c33b', '#e04aa0']), tail = [];
       return P({ d: 50 }, function (s) { const out = Math.max(0, s.t - 42) * 60, x = x0 + Math.sin(s.t * .7) * 25 + out, y = y0 + Math.sin(s.t * 1.1) * 14 - out * .4, a = Math.sin(s.t * .9) * .4;
         g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x0 - 40, H + 10); g.stroke();
@@ -1111,20 +1121,21 @@ function musicStop() { clearInterval(mTimer); mTimer = 0; if (!mSt) return; cons
 function musicStart() { musicStop(); if (!ac || !musicI) return; musicInit(); const st = MAKERS[musicI](); st.next = ac.currentTime + .15; mSt = st;
   const run = () => { while (mSt === st && st.next < ac.currentTime + 1.6) st.next += st.play(st.next); };   // schedule 1.6 s ahead: background tabs only wake timers once a second
   run(); mTimer = setInterval(run, 250); applyVol(); }
-function musicLabel() { if (WEB) document.getElementById('bMus').textContent = '♪ Music: ' + STATIONS[musicI]; }
+function musicLabel() { document.getElementById('bMus').textContent = '♪ Music: ' + STATIONS[musicI]; }
 function musicStep() { musicI = (musicI + 1) % STATIONS.length; try { localStorage.setItem('calmMusic', musicI); } catch (e) {}
   if (ac && ac.state === 'suspended') ac.resume();
-  if (musicI && !soundOn) { soundOn = true; if (WEB) document.getElementById('bSnd').textContent = '🔊 Sound on'; document.getElementById('mute').style.opacity = 0; }
-  musicStart(); applyVol(); musicLabel(); say('Music · ' + STATIONS[musicI], musicI ? STATION_SUB[musicI] : (WEB ? 'M or ♪ for the next station' : 'pick one in Menu → Sound → Music')); }
+  if (musicI && !soundOn) { soundOn = true; document.getElementById('bSnd').textContent = '🔊 Sound on'; document.getElementById('mute').style.opacity = 0; }
+  musicStart(); applyVol(); musicLabel(); say('Music · ' + STATIONS[musicI], musicI ? STATION_SUB[musicI] : (WEB ? 'M or ♪ for the next station' : '▲ then ♪, or the ▶❚❚ key')); }
 
 
 // ---- state / controls
 const veilEl = document.getElementById('veil'); let lastVeil = 0;
 let cur = 0, auto = true, sceneT = 0, last = 0, dark = 0, timerMin = 0, timerEnd = 0, hudTimer = 0, began = false;
+try { dark = Math.max(0, Math.min(.75, +(localStorage.getItem('calmDim') || 0))); } catch (e) {}   // the dimmer is remembered, like the window style
 const timers = [0, 15, 30, 60];
 function say(main, sub = '', ms = 2600) { hud.textContent = main; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; hud.appendChild(sm); } hud.classList.add('on'); clearTimeout(hudTimer); hudTimer = setTimeout(() => hud.classList.remove('on'), ms); }
 let okTimer = 0;
-function toggleSound() { soundOn = !soundOn; applyVol(); if (WEB) document.getElementById('bSnd').textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off'; document.getElementById('mute').style.opacity = soundOn ? 0 : .55; say(soundOn ? 'Sound on' : 'Sound off'); }
+function toggleSound() { soundOn = !soundOn; applyVol(); document.getElementById('bSnd').textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off'; document.getElementById('mute').style.opacity = soundOn ? 0 : .55; say(soundOn ? 'Sound on' : 'Sound off'); }
 function toggleHold() { auto = !auto; say(auto ? 'Auto change on' : 'Scene held'); }
 window.resyncScene = () => { if (began) { vidUrl = ''; syncPhoto(); } };   // the app stopped the native player while away   // called by the app when it returns to the foreground
 function syncPhoto() { const sc = scenes[cur], isLive = sc.sky === 'live', skyUrlNow = sc.sky && sc.sky !== 'made' && !isLive ? skyUrl(sc.sky) : '', on = !!(sc.photo || sc.video || skyUrlNow);
@@ -1146,7 +1157,7 @@ function go(d) { cur = (cur + d + scenes.length) % scenes.length;
   sceneT = 0; sceneLen = (scenes[cur].len || 75) * (scenes[cur].sky ? .55 + rnd() * .9 : 1); nextSur = 15 + rnd() * 25; sur.length = 0; snowCover = 0; snowLedge = 0; syncPhoto(); applyVol(); say(scenes[cur].name, `${cur + 1} / ${scenes.length}${auto ? ' · auto' : ' · held'}`); }
 function begin() { if (began) return; began = true; document.getElementById('start').classList.add('gone'); document.documentElement.classList.remove('pre'); startAudio(); applyVol(); musicStart(); musicLabel();
   { const m = /cam=(\d+)/.exec(location.hash); if (m) { liveI = +m[1] % LIVE_CAMS.length; setTimeout(() => go(scenes.findIndex(x => x.sky === 'live') - cur), 300); } }   // testing hook, see MainActivity
-  const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); syncPhoto(); dailyNasa(); say(scenes[cur].name, WEB ? '◀ ▶ or click: change · ▲ ▼ or ☰: menu · Enter: sound' : '◀ ▶ change · ▲ ▼ menu · OK sound', 7000); }
+  const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); syncPhoto(); dailyNasa(); say(scenes[cur].name, WEB ? '◀ ▶ or click: change · ▲ ▼ or ☰: menu · Enter: sound' : '◀ ▶ change · ▲ quick controls · ▼ menu · OK sound', 7000); }
 const bridge = window.Calm || null;                 // provided by the Android app; absent in a plain browser
 window.toast = (m, sub) => say(m, sub || '', 5000);
 function connectSpeaker() { if (bridge) { say('Speaker', 'connecting…', 4000); bridge.connectSpeaker(); } else say('Speaker', 'only in the installed app'); }
@@ -1193,7 +1204,7 @@ function drawMenu() { const m = document.getElementById('menu'); m.style.display
     + tab.items.map((x, i) => `<div class="row${i === menuI ? ' sel' : ''}" data-i="${i}"><span>${esc(x.t)}</span><small>${esc(x.r())}</small></div>`).join('')
     + (WEB ? '<div class="hint">click, or ◀ ▶ tabs · ▲ ▼ choose · Enter select · Esc close</div>' : '<div class="hint">◀ ▶ tabs · ▲ ▼ choose · OK select · BACK close</div>'); }
 function closeMenu() { menuOpen = false; camPick = null; drawMenu(); }
-window.backPressed = () => { if (aboutOpen) { closeAbout(); return true; } if (camPick) { camPick = null; drawMenu(); return true; } if (menuOpen) { closeMenu(); return true; } return false; };
+window.backPressed = () => { if (qbOpen) { qbShow(false); return true; } if (aboutOpen) { closeAbout(); return true; } if (camPick) { camPick = null; drawMenu(); return true; } if (menuOpen) { closeMenu(); return true; } return false; };
 // -- camera list: every live camera, sunrise and sunset first, then daytime, then night; OK watches the chosen one
 let camPick = null;
 function openCamPick() { const rank = { golden: 0, day: 1, night: 2 }, order = LIVE_CAMS.map((c, i) => i).sort((a, b) => rank[liveKind(LIVE_CAMS[a])] - rank[liveKind(LIVE_CAMS[b])]);
@@ -1210,6 +1221,8 @@ function closeAbout() { aboutOpen = false; document.getElementById('about').clas
 function onKey(e) {
   if (aboutOpen) { closeAbout(); return; }
   if (!began) { begin(); return; }
+  if (qbOpen) { qbKey(e.key); return; }
+  if (!WEB && !menuOpen && e.key === 'ArrowUp') { qbShow(true); return; }   // projector: ▲ = quick bar, ▼ = full menu
   if (e.key === 'Menu' || e.key === 'ContextMenu' || (!menuOpen && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) { menuOpen = !menuOpen; camPick = null; if (menuOpen && scenes[cur].sky) { menuT = 0; menuI = 0; } drawMenu(); return; }   // the projector's own MENU key is taken by the system, so up/down opens the menu
   if (e.key === 'Speaker') { connectSpeaker(); return; }
   if (menuOpen && camPick) { camPickKey(e.key); return; }
@@ -1232,7 +1245,8 @@ function onKey(e) {
     case 'i': case 'I': openAbout(); break;
   }
 }
-function dimStep() { dark = (dark + .25) % 1; say('Dimmer', Math.round(dark * 100) + '%'); if (WEB) document.getElementById('bDim').textContent = '☾ Dim ' + Math.round(dark * 100) + '%'; }
+function dimLabel() { document.getElementById('bDim').textContent = '☾ Dim ' + Math.round(dark * 100) + '%'; }
+function dimStep() { dark = (dark + .25) % 1; try { localStorage.setItem('calmDim', dark); } catch (e) {} say('Dimmer', Math.round(dark * 100) + '%'); dimLabel(); }
 function timerStep() { const i = (timers.indexOf(timerMin) + 1) % timers.length; timerMin = timers[i]; timerEnd = timerMin ? performance.now() + timerMin * 60000 : 0;
   say('Sleep timer', timerMin ? timerMin + ' minutes' : 'off'); }
 addEventListener('keydown', onKey);
@@ -1258,12 +1272,24 @@ document.getElementById('bDim').addEventListener('click', e => { e.stopPropagati
 document.getElementById('bAbout').addEventListener('click', e => { e.stopPropagation(); if (aboutOpen) closeAbout(); else openAbout(); });
 document.getElementById('bSnd').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); toggleSound(); });
 document.getElementById('bMus').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); musicStep(); });
-musicLabel();
+musicLabel(); dimLabel(); if (!WEB) document.getElementById('bAbout').textContent = 'ⓘ About';
 document.getElementById('bMenu').addEventListener('click', e => { e.stopPropagation(); if (!began) begin(); onKey({ key: 'ContextMenu' }); });
 document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+// ---- projector quick bar: ▲ shows the website's corner buttons in a big row. ◀ ▶ move, OK presses (it stays open, so OK again steps
+// the dimmer or music), ▲ ▼ BACK or 8 s without a key close it.
+const QB = ['bDim', 'bSnd', 'bMus', 'bMenu', 'bAbout'];
+let qbOpen = false, qbI = 1, qbT = 0;
+function qbDraw() { QB.forEach((id, i) => document.getElementById(id).classList.toggle('on', qbOpen && i === qbI)); }
+function qbShow(on) { qbOpen = on; const h = document.documentElement; h.classList.toggle('qb', on); if (on) h.classList.remove('idle'); clearTimeout(qbT); if (on) qbT = setTimeout(() => qbShow(false), 8000); qbDraw(); }
+function qbKey(k) {
+  if (k === 'ArrowRight' || k === 'ArrowLeft') { qbI = (qbI + (k === 'ArrowRight' ? 1 : QB.length - 1)) % QB.length; qbShow(true); }
+  else if (k === 'Enter' || k === ' ') { const id = QB[qbI]; qbShow(id !== 'bMenu' && id !== 'bAbout'); document.getElementById(id).click(); }
+  else qbShow(false);
+}
 let idleT = 0;
 function wake() { const h = document.documentElement; h.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => h.classList.add('idle'), 3000); }
 if (WEB) { addEventListener('mousemove', wake); wake(); }
+else { let mx = -1, my = -1; addEventListener('mousemove', e => { if (mx >= 0 && Math.abs(e.clientX - mx) + Math.abs(e.clientY - my) > 2) { document.documentElement.classList.add('mouse'); wake(); } mx = e.clientX; my = e.clientY; }); }   // two moves apart (not a tap)   // an air mouse on the projector gets the corner buttons
 
 // ---- main loop (capped ~30 fps: plenty for slow visuals and kind to a 1 GB projector)
 function frame(now) {
@@ -1278,7 +1304,7 @@ function frame(now) {
   g.globalCompositeOperation = 'source-over';
   let veil = dark * .6;
   if (sceneT < 1.5 && !still) veil = Math.max(veil, 1 - sceneT / 1.5);                  // fade in on scene change
-  if (timerEnd) { const left = (timerEnd - now) / 1000; if (left < 60) veil = Math.max(veil, 1 - Math.max(0, left) / 60); if (left <= 0) { timerEnd = 0; timerMin = 0; soundOn = false; applyVol(); if (WEB) document.getElementById('bSnd').textContent = '🔇 Sound off'; } }
+  if (timerEnd) { const left = (timerEnd - now) / 1000; if (left < 60) veil = Math.max(veil, 1 - Math.max(0, left) / 60); if (left <= 0) { timerEnd = 0; timerMin = 0; soundOn = false; applyVol(); document.getElementById('bSnd').textContent = '🔇 Sound off'; } }
   if (Math.abs(veil - lastVeil) > .01) { lastVeil = veil; veilEl.style.opacity = veil; }
 }
 requestAnimationFrame(frame);
