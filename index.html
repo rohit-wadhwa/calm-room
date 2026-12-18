@@ -154,7 +154,7 @@
 <p class="web lnk"><a href="https://github.com/rohit-wadhwa/calm-room">Open source on GitHub</a> &nbsp;·&nbsp; <a href="https://rohit-os.vercel.app/projects/calm-room/">The story behind it</a> &nbsp;·&nbsp; <a href="https://github.com/rohit-wadhwa/calm-room/releases/latest">Android TV / projector app</a></p></div>
 <script>
 "use strict";
-const VERSION = '2.8';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
+const VERSION = '2.9';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
 const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
 if (WEB) document.documentElement.classList.add('web', 'pre');
 // ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
@@ -600,11 +600,12 @@ function drawPlanes(t, dt, rate) {
     p.drop -= dt; if (p.drop < 0) { p.drop = .6; p.pts.push({ x: p.x - Math.cos(p.a) * 5, y: p.y - Math.sin(p.a) * 5, t: p.age }); if (p.pts.length > 60) p.pts.shift(); }
     for (let k = 1; k < p.pts.length; k++) { const q0 = p.pts[k - 1], q1 = p.pts[k], age = p.age - q1.t, al = Math.max(0, .55 - age / 40);   // contrail spreads and fades
       if (al <= 0) continue; g.strokeStyle = `rgba(255,255,255,${al})`; g.lineWidth = 1 + age * .14; g.beginPath(); g.moveTo(q0.x, q0.y); g.lineTo(q1.x, q1.y); g.stroke(); }
-    const c = Math.cos(p.a), s = Math.sin(p.a);
-    g.strokeStyle = 'rgba(235,238,245,.95)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(p.x - c * 3, p.y - s * 3); g.lineTo(p.x + c * 3, p.y + s * 3);    // body
-    g.moveTo(p.x - s * 3, p.y + c * 3); g.lineTo(p.x + s * 3, p.y - c * 3); g.stroke();                                                           // wings
-    const bl = t % 1.1; if (bl < .08) { g.fillStyle = 'rgba(255,70,60,1)'; g.fillRect(p.x - s * 3 - .8, p.y + c * 3 - .8, 1.8, 1.8); }
-    if (bl > .5 && bl < .56) { g.fillStyle = '#fff'; g.fillRect(p.x + s * 3 - .8, p.y - c * 3 - .8, 1.8, 1.8); } }
+    const c = Math.cos(p.a), s = Math.sin(p.a), P2 = (f, r) => [p.x + c * f - s * r, p.y + s * f + c * r];   // f: along the nose, r: out to the side
+    g.fillStyle = 'rgba(205,212,224,.8)'; g.beginPath();                                                         // a distant jet seen from below: swept wings, small tail
+    for (const [f, r] of [[3.2, 0], [.6, .45], [-.6, 2.9], [-1.1, 2.9], [-.4, .45], [-2.2, .35], [-2.9, 1.1], [-3.2, 1.1], [-2.8, 0], [-3.2, -1.1], [-2.9, -1.1], [-2.2, -.35], [-.4, -.45], [-1.1, -2.9], [-.6, -2.9], [.6, -.45]]) { const q = P2(f, r); g.lineTo(q[0], q[1]); }
+    g.closePath(); g.fill();
+    const bl = t % 1.1; if (bl < .08) { g.fillStyle = 'rgba(255,70,60,1)'; const q = P2(-.9, 2.8); g.fillRect(q[0] - .5, q[1] - .5, 1.1, 1.1); }   // wingtip strobes, small
+    if (bl > .5 && bl < .56) { g.fillStyle = '#fff'; const q = P2(-.9, -2.8); g.fillRect(q[0] - .5, q[1] - .5, 1.1, 1.1); } }
 }
 // -- raindrops on the glass: beads land, grow, some run down and leave a trail
 const beads = [], runs = [];
@@ -794,12 +795,12 @@ function drawFog(dt) { for (const w of wisps) { w.x += w.v * dt; if (w.x - w.r >
 // ================= SURPRISES =================
 // Every 20-80 s something rare happens, different for each weather, never the same twice in a row.
 // SUR_SETS is the compatibility list: an element appears only in weathers where it belongs (a leaf can stick to the glass in rain,
-// but never snow in rain, butterflies in a storm or a robin at night). Each surprise remembers its weather and is dropped if that changes.
+// but never snow in rain, a kite in a storm or a robin at night). Each surprise remembers its weather and is dropped if that changes.
 // Combined with a random weather order, random scene lengths and random start points in the videos, no two evenings look alike.
 const sur = []; let nextSur = 18, lastSur = '';
 const SUR_LEVELS = [['often', 12, 30], ['normal', 20, 60], ['rare', 60, 150], ['off', 0, 0]];   // name, min and random extra seconds between surprises
 let surLevel = 1; try { surLevel = Math.max(0, Math.min(3, +(localStorage.getItem('skySur') || 1))); } catch (e) {}
-const SUR_SETS = { clear: ['kite', 'butterfly', 'geese', 'heli', 'leaf', 'perch', 'paper', 'rainbow'], made: ['kite', 'butterfly', 'geese', 'perch', 'paper', 'heli'],
+const SUR_SETS = { clear: ['kite', 'geese', 'heli', 'leaf', 'perch', 'paper', 'rainbow'], made: ['kite', 'geese', 'perch', 'paper', 'heli'],
   cloudy: ['geese', 'leaf', 'perch', 'heli', 'kite', 'paper'], rain: ['drops', 'perch', 'rainbow', 'drops', 'leaf'], storm: ['bolt', 'bolt', 'drops', 'bolt'],
   snow: ['crystal', 'robin', 'gust', 'crystal', 'geese'], fog: ['beams', 'geese', 'owl', 'beams'], night: ['meteor', 'shower', 'satellite', 'iss', 'lanterns', 'owl', 'meteor'], aurora: ['meteor', 'satellite', 'lanterns', 'owl', 'iss'] };
 const pick = a => a[rnd() * a.length | 0];
@@ -822,12 +823,6 @@ function makeSurprise(k) {
         tail.unshift(x, y); if (tail.length > 40) tail.length = 40; g.strokeStyle = c; g.lineWidth = 1.2; g.beginPath(); for (let k = 0; k < tail.length; k += 2) g.lineTo(tail[k] + k * .3, tail[k + 1] + k * .8 + Math.sin(s.t * 5 + k) * 1.5); g.stroke();
         g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 0); g.lineTo(0, 16); g.lineTo(-8, 0); g.closePath(); g.fill();
         g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(0, -12); g.lineTo(0, 16); g.moveTo(-8, 0); g.lineTo(8, 0); g.stroke(); g.restore(); }); }
-    case 'butterfly': { const c = pick([['#f08a24', '#1a1a1a'], ['#3d7be0', '#101830'], ['#f6e04a', '#2a2a2a'], ['#ffffff', '#555']]); let x = rnd() < .5 ? -20 : W + 20, y = 60 + rnd() * 240, vx = (x < 0 ? 1 : -1) * 30, vy = 0;
-      return P({ d: 30 }, function (s, dt) { vy += (rnd() - .5) * 140 * dt; vy *= .97; x += vx * dt + Math.sin(s.t * 3) * .6; y += vy * dt; const f = Math.abs(Math.sin(s.t * 14)) * .85 + .15;   // flutters close to the glass
-        g.save(); g.translate(x, y); g.rotate(vx > 0 ? .3 : -.3);
-        for (const side of [-1, 1]) { g.fillStyle = c[0]; g.beginPath(); g.ellipse(side * 9 * f, -4, 9 * f, 8, side * .3, 0, TAU); g.fill(); g.beginPath(); g.ellipse(side * 6 * f, 7, 6 * f, 6, -side * .4, 0, TAU); g.fill();
-          g.fillStyle = c[1]; g.beginPath(); g.arc(side * 12 * f, -7, 1.8 * f + .3, 0, TAU); g.fill(); }
-        g.fillStyle = c[1]; g.fillRect(-1, -9, 2, 20); g.restore(); }); }
     case 'geese': { spawnFlock(true); const f = flocks[flocks.length - 1]; f.m.length = 0; for (let i = 0; i < 13; i++) { const kk = Math.ceil(i / 2) * (i % 2 ? 1 : -1); f.m.push({ dx: -Math.abs(kk) * 10, dy: kk * 9, ph: i * .7, s: 4.2, glide: 0 }); }
       return P({ d: 1 }, () => {}); }
     case 'heli': { const o = across(22); noiseBurst(140, 1.5, 26, .55, 14);
@@ -936,7 +931,7 @@ function skyScene(name, label, opts) {
       if (lite) { if (!opts.dark) todGrade(t); skyFrame(); return; } }   // light mode: the video and the window, nothing drawn on top
     const day = !opts.dark, night = day && tod() === 'night', bk = todBirds();
     if (day) todGrade(t);
-    if (opts.birds && bk) drawBirds(t, dt, opts.birds * bk, opts.flock); if (opts.planes && !night) drawPlanes(t, dt, opts.planes);
+    if (opts.planes && !night) drawPlanes(t, dt, opts.planes); if (opts.birds && bk) drawBirds(t, dt, opts.birds * bk, opts.flock);   // the jet is miles up: behind the birds
     if (opts.fog) drawFog(dt); if (opts.snow) drawSnow(t, dt, opts.snow > 1);
     drawSurprises(dt, night && DAY_SKIES.indexOf(name) >= 0 ? SUR_SETS.night : SUR_SETS[name]);
     if (opts.glass) drawGlass(dt, opts.glass); if (opts.lightning) drawLightning(dt);
@@ -968,7 +963,7 @@ const madeScene = { name: 'Sky window · generated', hue: .58, sky: 'made', len:
   const sky = g.createLinearGradient(0, 0, W, H); sky.addColorStop(0, '#4f8fd6'); sky.addColorStop(.6, '#2c6cc0'); sky.addColorStop(1, '#1d56a8'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
   const sun = g.createRadialGradient(110, 70, 0, 110, 70, 260); sun.addColorStop(0, 'rgba(255,250,235,.55)'); sun.addColorStop(.2, 'rgba(255,245,225,.18)'); sun.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sun; g.fillRect(0, 0, W, H);
   if (made > 0) { tile(farL, t * 3, t * 1.2, 760, 380, .75 * made); }
-  if (life) { drawBirds(t, dt, 22, true); drawPlanes(t, dt, 70); }
+  if (life) { drawPlanes(t, dt, 70); drawBirds(t, dt, 22, true); }
   if (made > 0) { tile(nearL, t * 7.5, t * 2.6, 1060, 530, .97 * made); }
 } };
 // -- live sky cams: real 24/7 YouTube streams, played muted by the app behind the page; the page adds only the window frame.
