@@ -36,7 +36,7 @@ Download `calm-room.apk` from [Releases](https://github.com/rohit-wadhwa/calm-ro
 
 **Open it: [calm-room-rw.vercel.app](https://calm-room-rw.vercel.app/)**
 
-The same `index.html` runs as a static site, full screen in a desktop browser or on an external monitor. Without the Android app it switches to browser mode: Sound, Menu and Full screen buttons in the top right corner (shown while the mouse moves), a Dim button, an About panel (I), the picture filling any screen shape, click the left or right half to change scene, click menu rows, and keyboard hints (arrows, Enter, Esc). Projector-only items (connect speaker, Bluetooth settings, opening the YouTube app) are hidden. Live sky cameras play through the YouTube IFrame API.
+The same `index.html` runs as a static site, full screen in a desktop browser or on an external monitor. Without the Android app it switches to browser mode: Sound, Menu and Full screen buttons in the top right corner (shown while the mouse moves), a Dim button (remembered), an About panel (I), the picture filling any screen shape, click the left or right half to change scene, click menu rows, and keyboard hints (arrows, Enter, Esc). Projector-only items (connect speaker, Bluetooth settings, opening the YouTube app) are hidden. Live sky cameras play through the YouTube IFrame API.
 
 What the site leaves out, and what it does instead:
 
@@ -73,7 +73,7 @@ Without the videos the app draws a stand-in for each weather.
 - **Sky window:** 8 weathers (clear, clouds, rain, thunderstorm, snow, fog, starry night, northern lights) plus a generated sky. The page draws birds, planes, raindrops, lightning, snow and fog on top of the video, with real recorded sounds (made by `sky/build_sounds.sh`).
 - **Ceiling mode** (menu: Projector points at): the window becomes a glass roof. Rain falls toward you and splashes on the glass, snow lands and builds up at the edges, a bird walks on the glass seen from below.
 - **Live sky camera:** public 24/7 YouTube streams (`LIVE_CAMS` in `index.html`), played muted behind the window frame. The app works out where the sun is at each camera and shows sunrises and sunsets first, then daylight, then star cameras at night. Stream ids change when owners restart them; refresh the list from YouTube's live search when cameras start failing.
-- **Surprises** that change with the weather (balloons, kites, geese, meteors, the Space Station, lanterns and more). Menu: often, normal, rare or off.
+- **Surprises** that change with the weather (kites, geese, butterflies, meteors, the Space Station, lanterns and more). Menu: often, normal, rare or off.
 - **Space scenes:** NASA photos in `media/` (public domain), newest Space Station photos fetched daily, and an Earth-from-orbit video.
 
 ## Remote
@@ -82,12 +82,14 @@ Without the videos the app draws a stand-in for each weather.
 |---|---|
 | Left / right | change scene |
 | Down then OK (on a sky scene) | window frame on / off |
-| Up or down | open the menu |
+| Up | quick bar: Dim, Sound, Music, Menu, About (◀ ▶ move, OK press) |
+| Down | open the full menu |
+| Play/Pause | next music station |
 | OK | sound on / off; twice quickly holds the scene |
 | Hold OK | connect the paired speaker |
 | Back | close the menu, or exit |
 
-**Music.** Menu → Sound → Music picks a station: Off, Lofi, Piano, Space or Bells (on the website also the ♪ Music button or M; S toggles sound). It is off by default and remembered. Every station is synthesised live in the page with Web Audio, so there are no music files and nothing to license; it plays under the rain and stops with Sound off and the sleep timer.
+**Music.** Menu → Sound → Music (or ▲ then ♪ on the remote) picks a station: Off, Lofi, Piano, Space or Bells (on the website also the ♪ Music button or M; S toggles sound). It is off by default and remembered. Every station is synthesised live in the page with Web Audio, so there are no music files and nothing to license; it plays under the rain and stops with Sound off and the sleep timer.
 
 Testing a live camera: `adb shell am start -S -n com.rw.calmroom/.MainActivity --es cam 7` opens straight on camera 7 of `LIVE_CAMS`.
 
