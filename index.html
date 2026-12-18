@@ -56,6 +56,7 @@
   #loader{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:6;
     background:radial-gradient(ellipse at 50% 42%,#22355a 0%,#0b1222 55%,#04060b 100%);opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s;pointer-events:none}
   #loader.on{opacity:1;visibility:visible;transition:opacity .4s}
+  #loader:not(.on) *{animation:none!important}   /* hidden loader: its endless glow and spin kept repainting every frame (~100% CPU on the projector) */
   .ld-sky{position:relative;width:150px;height:150px}
   .ld-ring{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;border:2px solid rgba(255,255,255,.07);border-top-color:rgba(255,214,140,.9);border-right-color:rgba(255,214,140,.25);animation:ldspin 2.2s linear infinite}
   .ld-ring.b{top:14px;left:14px;right:14px;bottom:14px;border-top-color:rgba(150,200,255,.55);border-right-color:transparent;animation-duration:3.4s;animation-direction:reverse}
@@ -153,7 +154,7 @@
 <p class="web lnk"><a href="https://github.com/rohit-wadhwa/calm-room">Open source on GitHub</a> &nbsp;·&nbsp; <a href="https://rohit-os.vercel.app/projects/calm-room/">The story behind it</a> &nbsp;·&nbsp; <a href="https://github.com/rohit-wadhwa/calm-room/releases/latest">Android TV / projector app</a></p></div>
 <script>
 "use strict";
-const VERSION = '2.4';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
+const VERSION = '2.5';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
 const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
 if (WEB) document.documentElement.classList.add('web', 'pre');
 // ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
@@ -677,6 +678,7 @@ Bed.prototype.tick = function (dt, want) {
   if (this.k > 0 && !this.on) { this.on = true; const p = a.play(); if (p && p.catch) p.catch(() => {}); }
   if (this.k === 0 && this.on) { this.on = false; a.pause(); b.pause(); this.xf = false; return; }
   if (!this.on) return;
+  if (a.paused && !this.xf && (this.retry = (this.retry || 0) - dt) <= 0) { this.retry = 2; const p = a.play(); if (p && p.catch) p.catch(() => {}); }   // paused by something else (audio focus): start it again
   const left = (a.duration || 1e9) - a.currentTime;
   if (left < 3 && !this.xf) { this.xf = true; b.currentTime = 0; const p = b.play(); if (p && p.catch) p.catch(() => {}); }
   if (this.xf) { const x = Math.max(0, Math.min(1, left / 3)); a.volume = lv * x; b.volume = lv * (1 - x);
@@ -710,7 +712,7 @@ function skySound(dt) {
       night: { clear: ['crickets2', 'wind'], cloudy: ['crickets2', 'wind'], made: ['crickets2', 'wind'], fog: ['crickets2', 'wind'] } };
     if (byTime[p]) mixes[sk] = byTime[p][sk]; }
   const want = sk ? mixes[sk] : [];
-  for (const k in beds) beds[k].tick(dt, want.indexOf(k) >= 0);
+  for (const k in beds) beds[k].tick(dt, soundOn && want.indexOf(k) >= 0);   // muted: fade out and pause, so nothing decodes for nobody
 }
 // -- snow: flakes drift down with gusts of wind; some stick to the glass and melt; snow settles on the frame
 const flakes = Array.from({ length: 170 }, () => ({ x: rnd() * W, y: rnd() * H, z: .25 + rnd() * .75, ph: rnd() * TAU }));
@@ -1050,9 +1052,9 @@ const mf = n => 440 * Math.pow(2, (n - 69) / 12), rr = Math.random;   // MIDI no
 function musicInit() {
   if (mBus) return;
   mBus = ac.createGain(); mBus.gain.value = 0; mBus.connect(ac.destination);
-  const len = ac.sampleRate * 2.8 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);   // a soft room: decaying noise as the reverb impulse
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (rr() * 2 - 1) * Math.pow(1 - i / len, 3); }
-  mVerb = ac.createConvolver(); mVerb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .45; mVerb.connect(vg); vg.connect(mBus);
+  mVerb = ac.createGain(); const vg = ac.createGain(); vg.gain.value = .3; vg.connect(mBus);   // light reverb: four damped feedback delays (a convolver reverb cost ~50% CPU on the projector)
+  [.065, .082, .09, .096].forEach(d => { const dl = ac.createDelay(.2), fb = ac.createGain(), lp = ac.createBiquadFilter(); dl.delayTime.value = d; fb.gain.value = .7; lp.type = 'lowpass'; lp.frequency.value = 2400;
+    mVerb.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(vg); });
   mNoise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const nd = mNoise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = rr() * 2 - 1;
 }
 function newOut(rev) { const g = ac.createGain(), s = ac.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, .5); s.gain.value = rev; g.connect(mBus); g.connect(s); s.connect(mVerb); return g; }
