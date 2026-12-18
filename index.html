@@ -154,7 +154,7 @@
 <p class="web lnk"><a href="https://github.com/rohit-wadhwa/calm-room">Open source on GitHub</a> &nbsp;·&nbsp; <a href="https://rohit-os.vercel.app/projects/calm-room/">The story behind it</a> &nbsp;·&nbsp; <a href="https://github.com/rohit-wadhwa/calm-room/releases/latest">Android TV / projector app</a></p></div>
 <script>
 "use strict";
-const VERSION = '2.9';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
+const VERSION = '2.10';                             // keep equal to versionName in android/AndroidManifest.xml (the release workflow checks)
 const WEB = !window.Calm;                          // plain browser (the website): no Android bridge
 if (WEB) document.documentElement.classList.add('web', 'pre');
 // ---- setup: render at 640x360 and let the browser scale up (soft glow for free, light on a weak GPU)
@@ -704,16 +704,20 @@ function skyFrame() {
 }
 // -- sound: real recordings. Beds loop with a 3 s crossfade between two players; thunder is one-shot.
 const SND = 'media/sound/';
-function Bed(file, gain) { this.e = [new Audio(SND + file), new Audio(SND + file)]; this.g = gain; this.i = 0; this.xf = false; this.on = false; this.k = 0;
-  for (const a of this.e) { a.preload = 'auto'; a.volume = 0; a.addEventListener('error', sndGone); } }
+// Each Bed is two audio elements for a gapless crossfade. They load only while the sound plays and are
+// emptied when it stops: 18 idle players each held a decoder and buffers, memory the projector's 1 GB lacks.
+function Bed(file, gain) { this.url = SND + file; this.e = [new Audio(), new Audio()]; this.g = gain; this.i = 0; this.xf = false; this.on = false; this.k = 0;
+  for (const a of this.e) { a.preload = 'none'; a.volume = 0; a.addEventListener('error', () => { if (a.getAttribute('src')) sndGone(); }); } }
+Bed.prototype.load = function () { for (const a of this.e) if (!a.getAttribute('src')) { a.preload = 'auto'; a.src = this.url; } };
+Bed.prototype.unload = function () { for (const a of this.e) { a.pause(); a.removeAttribute('src'); a.preload = 'none'; a.load(); } this.i = 0; };
 let sndMissing = false;
 function sndGone() { if (!sndMissing) { sndMissing = true; applyVol(); } }   // no recordings here: keep the pad on
 Bed.prototype.tick = function (dt, want) {
   this.k = Math.max(0, Math.min(1, this.k + (want ? dt / 2 : -dt / 2)));          // 2 s fade when a scene starts or ends
   this.boost = Math.max(0, (this.boost || 0) - dt);
   const a = this.e[this.i], b = this.e[1 - this.i], lv = Math.min(1, this.g * (this.boost > 0 ? 1.8 : 1) * vol * (soundOn ? 1 : 0) * (musicI ? .5 : 1) * this.k);   // half level under music
-  if (this.k > 0 && !this.on) { this.on = true; const p = a.play(); if (p && p.catch) p.catch(() => {}); }
-  if (this.k === 0 && this.on) { this.on = false; a.pause(); b.pause(); this.xf = false; return; }
+  if (this.k > 0 && !this.on) { this.on = true; this.load(); const p = this.e[this.i].play(); if (p && p.catch) p.catch(() => {}); return; }
+  if (this.k === 0 && this.on) { this.on = false; this.unload(); this.xf = false; return; }
   if (!this.on) return;
   if (a.paused && !this.xf && (this.retry = (this.retry || 0) - dt) <= 0) { this.retry = 2; const p = a.play(); if (p && p.catch) p.catch(() => {}); }   // paused by something else (audio focus): start it again
   const left = (a.duration || 1e9) - a.currentTime;
@@ -1061,7 +1065,8 @@ scenes.unshift(...SKY);                     // the sky window opens the show
 // ---- sound: slow sine pad + gentle noise (starts on first key press, browsers require that)
 let ac = null, master = null, soundOn = true, vol = .5;
 function startAudio() {
-  if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac) return; const AC = window.AudioContext || window.webkitAudioContext;
+  try { ac = new AC({ latencyHint: 'playback', sampleRate: 24000 }); } catch (e) { ac = new AC(); }   // half the sample rate and big buffers: the synth costs half (nothing here is above 10 kHz)
   master = ac.createGain(); master.gain.value = .14 * vol; master.connect(ac.destination);
   const delay = ac.createDelay(2); delay.delayTime.value = .7; const fb = ac.createGain(); fb.gain.value = .45;
   delay.connect(fb); fb.connect(delay); delay.connect(master);
@@ -1092,8 +1097,8 @@ function musicInit() {
 function newOut(rev) { const g = ac.createGain(), s = ac.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, .5); s.gain.value = rev; g.connect(mBus); g.connect(s); s.connect(mVerb); return g; }
 function tone(out, f, t, dur, peak, type, att) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.setTargetAtTime(0, t + att, dur / 4);
-  o.connect(g); g.connect(out); o.start(t); o.stop(t + att + dur * 1.6 + .05); }
-function keys(out, f, t, dur, v) { tone(out, f, t, dur, v, 'sine', .012); tone(out, f * 2, t, dur * .35, v * .22, 'sine', .006); tone(out, f, t, dur * .6, v * .12, 'triangle', .01); }
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + att + dur * 1.25 + .05); }   // by then it is 40 dB down: stop it, fewer live voices
+function keys(out, f, t, dur, v) { tone(out, f, t, dur, v * 1.05, 'sine', .012); tone(out, f * 2, t, dur * .35, v * .24, 'sine', .006); }   // two voices a note: cheap on the projector
 function pno(out, f, t, dur, v) { tone(out, f, t, dur, v, 'triangle', .004); tone(out, f, t, dur * 1.3, v * .6, 'sine', .004); tone(out, f * 2, t, dur * .3, v * .12, 'sine', .003); }
 function bell(out, f, t, v) { tone(out, f, t, 1.8, v, 'sine', .003); tone(out, f * 2, t, .5, v * .3, 'sine', .002); tone(out, f * 3.01, t, .25, v * .12, 'sine', .002); }
 function pad(out, f, t, len, v) { for (const [k, ty] of [[1, 'triangle'], [1.004, 'sine'], [.998, 'sine']]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = f * k;
@@ -1179,6 +1184,7 @@ function syncPhoto() { const sc = scenes[cur], isLive = sc.sky === 'live', skyUr
   document.getElementById('photo').style.opacity = on ? 1 : 0; cv.style.visibility = sc.photo || sc.video ? 'hidden' : 'visible';
   document.documentElement.classList.toggle('overlay', !!skyUrlNow);
   document.getElementById('ph0').style.visibility = document.getElementById('ph1').style.visibility = sc.photo ? 'visible' : 'hidden'; if (sc.photo) phT = 99;
+  else for (const id of ['ph0', 'ph1']) { const im = document.getElementById(id); if (im.getAttribute('src')) { im.removeAttribute('src'); im.style.opacity = 0; } }   // free the decoded photos
   videoOn(sc.video ? VIDEO_URL : skyUrlNow); if (skyMissing) skyFail(); }
 let sceneLen = 0, skyShuffle = true; try { skyShuffle = localStorage.getItem('skyShuffle') !== '0'; } catch (e) {}
 function autoNext() {                            // sky: jump to a random other weather; everything else in order
@@ -1215,7 +1221,7 @@ const MENU = [
   { t: 'Sleep timer', r: () => timerMin ? timerMin + ' min' : 'off', f: () => timerStep() },
   { t: 'Hold this scene', r: () => auto ? 'off' : 'on', f: () => toggleHold() },
   { t: 'Dimmer', r: () => Math.round(dark * 100) + '%', f: () => dimStep() },
-  { t: 'Light mode', r: () => lite ? 'on · less heat, no birds or raindrops' : 'off · all effects, more heat', f: () => { lite = !lite; beads.length = 0; try { localStorage.setItem('calmLite', lite ? '1' : '0'); } catch (e) {} say('Light mode', lite ? 'on · keeps the projector cooler' : 'off · all effects'); } },
+  { t: 'Light mode', r: () => lite ? 'on · less heat, no birds or raindrops, slower drawing' : 'off · all effects, more heat', f: () => { lite = !lite; beads.length = 0; try { localStorage.setItem('calmLite', lite ? '1' : '0'); } catch (e) {} say('Light mode', lite ? 'on · keeps the projector cooler' : 'off · all effects'); } },
   { t: 'About Calm Room', r: () => 'version ' + VERSION, f: () => { closeMenu(); openAbout(); } },
   { t: 'Bluetooth settings', r: () => '', f: () => { closeMenu(); if (bridge) bridge.btSettings(); } },
 ];
@@ -1325,10 +1331,15 @@ if (WEB) { addEventListener('mousemove', wake); wake(); }
 else { let mx = -1, my = -1; addEventListener('mousemove', e => { if (mx >= 0 && Math.abs(e.clientX - mx) + Math.abs(e.clientY - my) > 2) { document.documentElement.classList.add('mouse'); wake(); } mx = e.clientX; my = e.clientY; }); }   // two moves apart (not a tap)   // an air mouse on the projector gets the corner buttons
 
 // ---- main loop (capped ~30 fps: plenty for slow visuals and kind to a 1 GB projector)
+let heat = 0, heatT = 0;   // Android thermal status. This projector: 1 (light) at 75 C, slow drawing a little; 3 (severe) at 85 C, where it throttles: 1 fps, music paused
 function frame(now) {
   requestAnimationFrame(frame);
   const sc = scenes[cur], still = began && (sc.photo || sc.video || (lite && sc.sky && sc.sky !== 'made' && !skyMissing));   // nothing moving to draw: photo or video layer is showing
-  if (now - last < (still ? 1000 : lite ? 66 : 49)) return; const dt = Math.min(still ? 1.2 : .1, (now - last) / 1000); last = now;
+  if (now - last < (still || heat >= 3 ? 1000 : heat ? 250 : lite ? 125 : 49)) return; const dt = Math.min(still || heat >= 3 ? 1.2 : heat ? .3 : .15, (now - last) / 1000); last = now;
+  if ((heatT -= dt) <= 0 && bridge && bridge.thermal) { heatT = 5; const h = +bridge.thermal() || 0;   // Android's own thermal status: 1 = light throttling and up
+    if (h >= 3 && heat < 3) { say('Projector is hot', 'music paused and animation slowed until it cools', 6000); musicStop(); }
+    else if (h < 3 && heat >= 3) musicStart();
+    heat = h; }
   if (!began) { g.globalCompositeOperation = 'source-over'; fade(1); return; }
   skySound(dt);
   sceneT += dt; if (auto && sceneT > (sceneLen || scenes[cur].len || 75)) autoNext();
